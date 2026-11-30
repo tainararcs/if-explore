@@ -21,7 +21,7 @@
       class="chip-scroll-hint"
       aria-hidden="true"
     >
-      <IconPointer class="size-5" />
+      <IconPointer class="size-6" />
     </span>
   </div>
 </template>
@@ -74,11 +74,12 @@ onUnmounted(() => window.clearTimeout(timer))
   right: 0;
   display: grid;
   place-items: center;
-  width: 2.25rem;
-  height: 2.25rem;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 2px solid var(--color-surface);
   border-radius: 50%;
-  background: var(--color-surface);
-  color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
   box-shadow: var(--shadow-md);
   pointer-events: none;
   transform: translateY(-50%);

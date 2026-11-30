@@ -1,19 +1,17 @@
-<!-- Ícone de mão apontando, usado no indicativo de rolagem dos chips. -->
+<!--
+  Mão do cursor "pointer", usada no indicativo de rolagem dos chips. A forma é
+  baseada no ícone hand-index do Bootstrap Icons (licença MIT), redesenhada para
+  o tamanho e o preenchimento do projeto.
+-->
 <template>
   <svg
     width="24"
     height="24"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    stroke-width="1.5"
-    stroke-linecap="round"
-    stroke-linejoin="round"
+    viewBox="0 0 16 16"
+    fill="currentColor"
     aria-hidden="true"
     focusable="false"
   >
-    <path d="M9 13V6a1.5 1.5 0 0 1 3 0v5" />
-    <path d="M12 11V5a1.5 1.5 0 0 1 3 0v6" />
-    <path d="M15 11V7.5a1.5 1.5 0 0 1 3 0V14a6 6 0 0 1-6 6h-1.3a4 4 0 0 1-3-1.4L5 14.8a1.6 1.6 0 0 1 2.5-2L9 15" />
+    <path d="M8.5 4.466V1.75a1.75 1.75 0 1 0-3.5 0v5.34l-1.2.24a1.5 1.5 0 0 0-1.196 1.636l.345 3.106a2.5 2.5 0 0 0 .405 1.11l1.433 2.15A1.5 1.5 0 0 0 6.035 16h6.385a1.5 1.5 0 0 0 1.302-.756l1.395-2.441a3.5 3.5 0 0 0 .444-1.389l.271-2.715a2 2 0 0 0-1.99-2.199h-.581a5 5 0 0 0-.195-.248c-.191-.229-.51-.568-.88-.716-.364-.146-.846-.132-1.158-.108l-.132.012a1.26 1.26 0 0 0-.56-.642 2.6 2.6 0 0 0-.738-.288c-.31-.062-.739-.058-1.05-.046z" />
   </svg>
 </template>

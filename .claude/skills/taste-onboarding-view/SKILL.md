@@ -161,11 +161,11 @@ src/features/onboarding/
 Shared pieces (`SelectableChip`, `BookCover`, icons) come from `src/components/`.
 
 On mobile, every chip row that overflows (`scrollWidth > clientWidth`) shows a
-one-time hint: a pointing-hand icon that slides left twice. It is dismissed on
-the first touch, scroll, or focus, or after 4 seconds, and never appears again
-in that browser (`if-explore:chip-scroll-hint` in `localStorage`). A flag in
-memory makes sure only one row claims it per page. With reduced motion the hand
-stays still.
+one-time hint: a high-contrast pointing-hand icon (`on-primary` on `primary`,
+with a surface ring) that slides left twice. It is dismissed on the first touch,
+scroll, or focus, or after 4 seconds, and never appears again in that browser
+(`if-explore:chip-scroll-hint` in `localStorage`). A flag in memory makes sure
+only one row claims it per page. With reduced motion the hand stays still.
 
 ## 6. Done when
 
