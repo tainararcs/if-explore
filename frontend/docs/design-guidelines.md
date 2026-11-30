@@ -244,11 +244,11 @@ reflows the row. Labels stay on one line and truncate, with the full name in
 `title` when the visible label is abbreviated.
 
 A chip row that scrolls sideways on mobile shows a one-time hint when it first
-overflows: a round `--color-primary` chip with the pointing hand in
-`--color-on-primary`, a `--color-surface` ring, and a swipe animation. It is
-decorative (`aria-hidden`), never blocks touch (`pointer-events: none`),
-disappears on the first interaction or after a few seconds, and shows once per
-browser. With `prefers-reduced-motion: reduce` the hand does not move.
+overflows: a soft fade of the page background at the right edge with a thin
+`--color-primary` chevron nudging forward. It is decorative (`aria-hidden`),
+never blocks touch (`pointer-events: none`), disappears on the first interaction
+or after a few seconds, and shows once per browser. With
+`prefers-reduced-motion: reduce` the chevron does not move.
 
 ### 7.3 Inputs and search
 

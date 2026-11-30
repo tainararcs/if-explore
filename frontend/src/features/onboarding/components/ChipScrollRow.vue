@@ -1,8 +1,8 @@
 <!--
   Linha de chips que rola na horizontal no celular e quebra linha a partir de md.
-  Quando ela transborda, mostra uma vez por navegador um indicativo animado de
-  que há mais chips para os lados; ele some ao primeiro toque, rolagem ou foco,
-  ou sozinho depois de alguns segundos.
+  Quando ela transborda, mostra uma vez por navegador um indicativo discreto de
+  que há mais chips para a direita: um esmaecimento na borda e uma seta fina que
+  avança e volta. Some ao primeiro toque, rolagem ou foco, ou sozinho.
 -->
 <template>
   <div class="relative">
@@ -16,19 +16,22 @@
       <slot />
     </div>
 
-    <span
-      v-if="showHint"
-      class="chip-scroll-hint"
-      aria-hidden="true"
-    >
-      <IconPointer class="size-6" />
-    </span>
+    <Transition name="chip-scroll-hint">
+      <span
+        v-if="showHint"
+        class="chip-scroll-hint"
+        aria-hidden="true"
+      >
+        <span class="chip-scroll-hint__fade" />
+        <IconChevronRight class="chip-scroll-hint__chevron size-6" />
+      </span>
+    </Transition>
   </div>
 </template>
 
 <script setup lang="ts">
 import { nextTick, onMounted, onUnmounted, ref, useTemplateRef } from 'vue'
-import IconPointer from '../../../components/icons/IconPointer.vue'
+import IconChevronRight from '../../../components/icons/IconChevronRight.vue'
 import {
   claimChipScrollHint,
   markChipScrollHintSeen,
@@ -70,35 +73,53 @@ onUnmounted(() => window.clearTimeout(timer))
 <style scoped>
 .chip-scroll-hint {
   position: absolute;
-  top: 50%;
-  right: 0;
-  display: grid;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  border: 2px solid var(--color-surface);
-  border-radius: 50%;
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-  box-shadow: var(--shadow-md);
+  top: 0;
+  bottom: 0;
+  right: calc(-1 * var(--gutter));
+  display: flex;
+  width: 4rem;
+  align-items: center;
+  justify-content: flex-end;
   pointer-events: none;
-  transform: translateY(-50%);
+}
+
+/* Esmaece o último chip e deixa a seta sobre o fundo da página. */
+.chip-scroll-hint__fade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to right, transparent, var(--color-bg) 70%);
+}
+
+.chip-scroll-hint__chevron {
+  position: relative;
+  margin-inline-end: var(--space-2);
+  color: var(--color-primary);
+}
+
+.chip-scroll-hint-enter-active,
+.chip-scroll-hint-leave-active {
+  transition: opacity var(--duration-fast) var(--ease-standard);
+}
+
+.chip-scroll-hint-enter-from,
+.chip-scroll-hint-leave-to {
+  opacity: 0;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .chip-scroll-hint {
-    animation: chip-scroll-hint 1.4s var(--ease-standard) 2;
+  .chip-scroll-hint__chevron {
+    animation: chip-scroll-hint-nudge 1.2s var(--ease-standard) 2;
   }
 }
 
-@keyframes chip-scroll-hint {
+@keyframes chip-scroll-hint-nudge {
   0%,
   100% {
-    transform: translateY(-50%) translateX(0);
+    transform: translateX(0);
   }
 
   50% {
-    transform: translateY(-50%) translateX(-0.75rem);
+    transform: translateX(0.375rem);
   }
 }
 </style>
