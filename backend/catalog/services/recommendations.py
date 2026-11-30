@@ -318,7 +318,8 @@ def onboarding_candidates(area_ids: Sequence[str], course_ids: Sequence[str], li
     if genres or areas:
         per_group = math.ceil(limit / (len(genres) + len(areas)))
         # Só a semente precisa de folga para sortear: sem ela, a fatia exata basta.
-        window = per_group if rng is None else min(SHUFFLE_WINDOW, per_group * 4)
+        # A janela nunca fica menor que a fatia, para o limite ser sempre atendido.
+        window = per_group if rng is None else max(per_group, min(SHUFFLE_WINDOW, per_group * 4))
         courses = Book.courses.through.objects.filter(book_id=OuterRef("pk"), course_id__in=course_ids)
         by_genre = [
             _picked(recommendable().filter(genres=genre)
@@ -341,4 +342,5 @@ def onboarding_candidates(area_ids: Sequence[str], course_ids: Sequence[str], li
     rest = recommendable().exclude(id__in=ids).order_by(*_tie_breakers()).values_list("id", flat=True)
     if rng is None:
         return ids + list(rest[:remaining])
-    return ids + _picked(rest[:SHUFFLE_WINDOW], rng, remaining)
+    # A janela do sorteio também precisa caber o que falta para o limite.
+    return ids + _picked(rest[:max(remaining, SHUFFLE_WINDOW)], rng, remaining)
