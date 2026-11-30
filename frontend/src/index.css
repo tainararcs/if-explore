@@ -393,26 +393,13 @@
 
 /*
  * Troca entre as abas do cabeçalho ("Para você" e "Catálogo completo"), animada pela
- * View Transitions API (src/lib/tab-transition.ts). O cabeçalho fica parado, o destaque
- * da aba desliza até a outra posição e o restante da tela desliza para o lado da aba
- * escolhida, conforme data-tab-direction. Os rótulos das abas têm nomes próprios para
- * ficar acima do destaque enquanto ele se move.
+ * View Transitions API (src/lib/tab-transition.ts). O cabeçalho já aparece no estado
+ * novo e o restante da tela desliza para o lado da aba escolhida, conforme
+ * data-tab-direction.
  */
 @layer base {
   .app-header {
     view-transition-name: app-header;
-  }
-
-  .header-tab-indicator {
-    view-transition-name: header-tab-indicator;
-  }
-
-  .header-tab-label--for-you {
-    view-transition-name: header-tab-label-for-you;
-  }
-
-  .header-tab-label--catalog {
-    view-transition-name: header-tab-label-catalog;
   }
 
   ::view-transition-group(*) {
@@ -420,23 +407,23 @@
     animation-timing-function: var(--ease-standard);
   }
 
-  /* O cabeçalho não se move: só os rótulos trocam de cor. */
+  /*
+   * O cabeçalho não desliza nem esmaece: mostra de imediato o estado novo. A pílula da
+   * aba ativa é sólida; deslizá-la deixaria o rótulo claro sobre o trilho claro no meio
+   * do caminho (contraste baixo).
+   */
   ::view-transition-group(app-header) {
     animation: none;
   }
 
-  /*
-   * Ordem das camadas: o navegador empilha os grupos pela ordem do DOM antigo, o que
-   * deixaria o destaque sobre o rótulo da aba à esquerda ao voltar. Fixa-se rótulos
-   * acima do destaque, e ambos acima do cabeçalho.
-   */
-  ::view-transition-group(header-tab-indicator) {
-    z-index: 1;
+  ::view-transition-old(app-header) {
+    animation: none;
+    opacity: 0;
   }
 
-  ::view-transition-group(header-tab-label-for-you),
-  ::view-transition-group(header-tab-label-catalog) {
-    z-index: 2;
+  ::view-transition-new(app-header) {
+    animation: none;
+    opacity: 1;
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -462,13 +449,6 @@
 
     :root[data-tab-direction='back']::view-transition-new(root) {
       animation-name: tab-slide-in-from-start;
-    }
-  }
-
-  /* Com movimento reduzido, a tela só esmaece e o destaque troca de lugar sem deslizar. */
-  @media (prefers-reduced-motion: reduce) {
-    ::view-transition-group(header-tab-indicator) {
-      animation: none;
     }
   }
 
