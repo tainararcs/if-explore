@@ -9,7 +9,10 @@
     <AppHeader focus />
 
     <main class="flex-1 overflow-x-clip pb-12">
-      <div class="container pt-2 sm:pt-4">
+      <div
+        v-if="step === 'genres' || status !== 'ready'"
+        class="container pt-2 sm:pt-4"
+      >
         <RouterLink
           v-if="step === 'genres'"
           to="/"
@@ -173,18 +176,19 @@
         </span>
       </template>
 
-      <button
+      <RouterLink
         v-if="step === 'areas'"
-        type="button"
-        class="button button--ghost"
-        @click="complete(false)"
+        to="/onboarding"
+        class="button"
+        :class="hasStudySelection ? 'button--primary' : 'button--secondary'"
       >
-        {{ t('onboarding.study.skip') }}
-      </button>
+        {{ hasStudySelection ? t('onboarding.study.finish') : t('onboarding.back') }}
+      </RouterLink>
       <button
+        v-else
         type="button"
         class="button button--primary"
-        @click="complete(true)"
+        @click="complete"
       >
         {{ t('onboarding.recommend') }}
         <span class="button__arrow"><IconArrowRight /></span>
@@ -272,8 +276,16 @@ const hint = computed(() => {
   return t('onboarding.books.complete')
 })
 
-function complete(includeStudyBooks: boolean): void {
-  if (finish(includeStudyBooks)) {
+/** Se a pessoa já marcou curso, área ou título opcional nesta etapa opcional. */
+const hasStudySelection = computed(
+  () =>
+    studyCount.value > 0 ||
+    draft.value.areaIds.length > 0 ||
+    draft.value.courseIds.length > 0,
+)
+
+function complete(): void {
+  if (finish()) {
     void router.push('/home')
     return
   }

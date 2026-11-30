@@ -299,18 +299,16 @@ export function useTasteOnboarding(step: Ref<OnboardingStep>) {
 
   /**
    * Salva o rascunho como preferências, com os gêneros deduzidos dos títulos
-   * obrigatórios.
+   * obrigatórios. Os títulos opcionais de curso ou área entram junto quando
+   * existem.
    *
-   * @param includeStudyBooks - `false` descarta os títulos opcionais, como quando
-   * a pessoa pula a tela de curso ou área.
    * @returns `true` quando os títulos obrigatórios estão completos e as
    * preferências foram salvas.
    */
-  function finish(includeStudyBooks = true): boolean {
+  function finish(): boolean {
     if (!isComplete.value) {
       return false
     }
-    const studyBookIds = includeStudyBooks ? draft.value.studyBookIds : []
     const chosen = selectedBooks.value.filter((book) =>
       draft.value.seedBookIds.includes(book.id),
     )
@@ -319,7 +317,7 @@ export function useTasteOnboarding(step: Ref<OnboardingStep>) {
       areaIds: draft.value.areaIds,
       courseIds: draft.value.courseIds,
       seedBookIds: draft.value.seedBookIds,
-      studyBookIds,
+      studyBookIds: draft.value.studyBookIds,
       genreIds,
     })
     return true

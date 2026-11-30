@@ -169,7 +169,7 @@ export const ptBR = {
       coursesTitle: 'Cursos do campus',
       chosen: 'Opcional · {n} de 3 livros escolhidos',
       missingRequired: 'Falta 1 título por gênero | Faltam {n} títulos por gênero',
-      skip: 'Pular',
+      finish: 'Finalizar',
     },
     books: {
       missing: 'Escolha mais títulos | Falta 1 título | Faltam {n} títulos',

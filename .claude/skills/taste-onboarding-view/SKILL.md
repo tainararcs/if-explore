@@ -72,9 +72,10 @@ focus it (it has `tabindex="-1"`), which also brings the page to the top.
     `course`, no genre, and `limit=15` (3 extra for the excluded required titles).
   - One list per selection mix, cached; a new mix cancels the previous request.
 - Sticky action bar: three dots and "Opcional · N de 3 livros escolhidos", or the
-  missing genre titles in red if the visitor arrived early. "Pular" (ghost)
-  always saves without the optional picks; "Me recomende" saves with them.
-  "Pular" with fewer than 3 required titles only turns the hint red.
+  missing genre titles in red if the visitor arrived early. The only action
+  returns to the genre wall, keeping the draft: "Voltar" when nothing was chosen
+  (or "Finalizar" after choosing an area, course, or optional book). Saving
+  happens on the genre wall, with "Me recomende".
 
 ## 3. Layout
 
@@ -102,7 +103,7 @@ CURSOS DO CAMPUS
 [Agronomia] [Informática] …               ← chip row
 Wall of covers                            ← required picks excluded
 ───────────────────────────────────────
-Sticky action bar: ●○○ Opcional · 0 de 3 livros · [Pular] [Me recomende]
+Sticky action bar: ●○○ Opcional · 0 de 3 livros · [Voltar | Finalizar]
 ```
 
 ## 4. State and persistence
