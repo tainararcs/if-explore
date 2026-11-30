@@ -56,7 +56,21 @@ silently.
 CI runs exactly these. Report what ran, what failed, and what could not be run;
 never claim a check passed without running it.
 
-## 5. Compatibility
+## 5. Commits
+
+- Write commit messages in **English**, always.
+- Follow Conventional Commits: `<type>(<scope>): <summary>`, using the types
+  already present in the history: `feat`, `fix`, `docs`, `refactor`, `style`,
+  `chore`, `ci`, `build`. The scope is optional and names the part being
+  changed (`frontend`, `backend`, `phl_client`).
+- Keep it to a single line: imperative summary in lowercase, no trailing
+  period, at most 72 characters. Do not add a body or footers.
+- Examples:
+  - `feat(frontend): add the catalog sort control`
+  - `fix(backend): keep borrowed copies out of recommendations`
+  - `docs: describe the catalog sync schedule`
+
+## 6. Compatibility
 
 This file serves OpenCode. `CLAUDE.md` files exist for Claude Code and are
 pointers only; keep them in sync when the instruction layout changes.
