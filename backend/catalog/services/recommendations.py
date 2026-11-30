@@ -39,8 +39,9 @@ ShelfKind = Literal["yourGenres", "forYou", "fromYourBooks"]
 RECOMMENDABLE_TYPES = tuple(DOCUMENT_TYPES[key] for key in ("book", "ebook", "audiobook", "thesis"))
 SHELF_SIZE = 12
 MIN_SHELF_SIZE = 3
-# Títulos escolhidos que alimentam a prateleira de parecidos (todos os do onboarding).
-MAX_SIMILAR_SEEDS = 3
+# Títulos escolhidos que alimentam a prateleira de parecidos: até 3 por gênero e
+# até 3 de curso ou área (todos os do onboarding).
+MAX_SIMILAR_SEEDS = 6
 REQUIRED_SEED_BOOKS = 3
 # O sorteio da home escolhe a ordem entre os melhores candidatos de cada prateleira.
 SHUFFLE_WINDOW = 40

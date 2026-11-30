@@ -40,7 +40,7 @@ to start. One primary action, nothing else competing for attention.
 - Lead (1–2 sentences): the app suggests books from the campus library based on
   your study area and taste; it takes about a minute and needs no login.
 - "Como funciona" — three short numbered items:
-  1. Escolha suas áreas de estudo.
+  1. Explore por gênero.
   2. Marque três títulos que chamam sua atenção.
   3. Receba recomendações do acervo.
 - "Sobre" (`id="about-section"`, target of the header link `/#about-section`):

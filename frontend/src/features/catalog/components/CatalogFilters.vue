@@ -69,7 +69,7 @@
         class="mt-3 first-of-type:mt-0"
       >
         <p class="m-0 mb-2 text-caption text-text-muted">
-          {{ t(`onboarding.areas.levels.${group.level}`) }}
+          {{ t(`catalog.filters.levels.${group.level}`) }}
         </p>
         <div class="flex flex-wrap gap-2">
           <SelectableChip

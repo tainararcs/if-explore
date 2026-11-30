@@ -1,6 +1,6 @@
 <!--
-  Mural de capas do onboarding: até 12 títulos, para a pessoa tocar em exatamente
-  três. 12 fecha as linhas em todas as larguras: 3 colunas no celular (4 linhas),
+  Mural de capas do onboarding: até 12 títulos, para a pessoa escolher até três.
+  12 fecha as linhas em todas as larguras: 3 colunas no celular (4 linhas),
   4 a partir de sm (3 linhas) e 6 a partir de md (2 linhas).
 -->
 <template>

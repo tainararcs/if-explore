@@ -30,7 +30,7 @@ Area filter chips (horizontal scroll at base): Todas · <selected areas>
 AI shelf: "Sugestões da IA"                  (button first; then books with reasons)
 Shelf: "Dos seus gêneros"                    (chosen literary genres, interleaved)
 Shelf: "Escolhidos para você"                (course and area)
-Shelf: "Parecidos com os que você escolheu"  (the 3 seed books' similar titles, interleaved)
+Shelf: "Parecidos com os que você escolheu"  (similar titles to the chosen books — up to 3 by genre and up to 3 by course/area — interleaved)
         [Ver outras sugestões]               (centered; new shuffle seed, back to the top)
 ```
 

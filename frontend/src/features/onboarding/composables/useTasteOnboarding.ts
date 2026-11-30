@@ -1,10 +1,12 @@
 import { isCancel } from 'axios'
-import { computed, onUnmounted, ref, watch } from 'vue'
+import { computed, onUnmounted, ref, watch, type Ref } from 'vue'
 import { useReadingPreferences } from '../../../composables/useReadingPreferences'
 import type { Book } from '../../../models/book'
-import { REQUIRED_SEED_BOOKS } from '../../../models/reading-preferences'
 import {
-  COURSE_LEVELS,
+  OPTIONAL_STUDY_BOOKS,
+  REQUIRED_SEED_BOOKS,
+} from '../../../models/reading-preferences'
+import {
   type Course,
   type KnowledgeArea,
   type LiteraryGenre,
@@ -17,6 +19,7 @@ import {
 } from '../../../services/catalog-service'
 import {
   ALL_CANDIDATES,
+  canChooseStudyBook,
   canFinish,
   filterKey,
   inferGenreIds,
@@ -27,117 +30,142 @@ import {
 import {
   CANDIDATE_LIMIT,
   getOnboardingCandidates,
+  STUDY_CANDIDATE_LIMIT,
   type CandidateInterests,
 } from '../services/onboarding-service'
 
 type LoadStatus = 'loading' | 'ready' | 'error'
 
+/** Etapas do onboarding: o mural por gênero e o mural opcional de curso ou área. */
+export type OnboardingStep = 'genres' | 'areas'
+
 /**
- * Concentra o estado do onboarding em uma tela: opções do acervo, mural de
- * títulos por recorte (todos os gêneros, um gênero ou uma área), escolhas e a
- * gravação final das preferências.
+ * Concentra o estado do onboarding em duas etapas: o mural por gênero, com três
+ * títulos obrigatórios, e o mural opcional de curso ou área, com até três títulos
+ * a mais.
  *
  * Cada recorte é buscado uma vez e guardado; mudar áreas ou cursos descarta a
- * mistura "Todos", que os inclui. Títulos já escolhidos continuam à vista,
- * mesmo fora do recorte atual.
+ * mistura "Todos" do primeiro mural e os candidatos do segundo. Títulos já
+ * escolhidos continuam à vista, mesmo fora do recorte atual.
  *
  * O rascunho só vira preferência salva em `finish()`, que deduz os gêneros dos
- * títulos escolhidos; sair no meio do fluxo não altera as preferências existentes.
+ * títulos obrigatórios; sair no meio do fluxo não altera as preferências existentes.
+ *
+ * @param step - Etapa exibida, controlada pela rota.
  */
-export function useTasteOnboarding() {
+export function useTasteOnboarding(step: Ref<OnboardingStep>) {
   const { preferences, save } = useReadingPreferences()
 
   const status = ref<LoadStatus>('loading')
   const areas = ref<KnowledgeArea[]>([])
   const courses = ref<Course[]>([])
   const genres = ref<LiteraryGenre[]>([])
-  // Livros já escolhidos, para que continuem visíveis fora do recorte atual.
+  // Todos os títulos escolhidos (obrigatórios e opcionais), para continuarem
+  // visíveis fora do recorte atual.
   const selectedBooks = ref<Book[]>([])
 
-  const draft = ref<OnboardingDraft>({ areaIds: [], courseIds: [], seedBookIds: [] })
+  const draft = ref<OnboardingDraft>({
+    areaIds: [],
+    courseIds: [],
+    seedBookIds: [],
+    studyBookIds: [],
+  })
 
   const activeFilter = ref<CandidateFilter>(ALL_CANDIDATES)
-  const candidatesByFilter = ref(new Map<string, Book[]>())
-  const candidatesStatus = ref<LoadStatus>('loading')
+  const genreCandidates = ref(new Map<string, Book[]>())
+  const genreCandidatesStatus = ref<LoadStatus>('loading')
+
+  // O mural de curso ou área tem um único recorte: a mistura das áreas e cursos
+  // escolhidos. Os candidatos ficam guardados por escolha, para não repetir a
+  // requisição ao voltar para a etapa.
+  const mixKey = computed(
+    () => `${draft.value.areaIds.join(',')}|${draft.value.courseIds.join(',')}`,
+  )
+  const studyCandidatesByMix = ref(new Map<string, Book[]>())
+  const studyCandidatesStatus = ref<LoadStatus>('loading')
 
   const isComplete = computed(() => canFinish(draft.value))
   const missingBooks = computed(() => REQUIRED_SEED_BOOKS - draft.value.seedBookIds.length)
-
-  const selectedAreas = computed(() =>
-    areas.value.filter((area) => draft.value.areaIds.includes(area.id)),
-  )
-  const selectedCourses = computed(() =>
-    courses.value.filter((course) => draft.value.courseIds.includes(course.id)),
-  )
-
-  /** Todos os cursos do campus agrupados por nível de ensino, sem níveis vazios. */
-  const coursesByLevel = computed(() =>
-    COURSE_LEVELS.map((level) => ({
-      level,
-      courses: courses.value.filter((course) => course.level === level),
-    })).filter((group) => group.courses.length > 0),
-  )
-
-  const candidates = computed(
-    () => candidatesByFilter.value.get(filterKey(activeFilter.value)) ?? [],
-  )
+  const studyCount = computed(() => draft.value.studyBookIds.length)
+  const isStudyFull = computed(() => !canChooseStudyBook(draft.value))
 
   /**
-   * Títulos do mural, no máximo `CANDIDATE_LIMIT`. Escolhidos de outro recorte vêm
-   * primeiro e ocupam o lugar dos últimos candidatos, para continuarem à vista; os
-   * que já estão no recorte ficam no lugar, sem pular para o topo ao serem tocados.
+   * Títulos do mural por gênero, no máximo `CANDIDATE_LIMIT`. Escolhidos de outro
+   * recorte vêm primeiro e ocupam o lugar dos últimos candidatos, para continuarem
+   * à vista; os que já estão no recorte ficam no lugar, sem pular para o topo ao
+   * serem tocados.
    */
-  const visibleBooks = computed(() => {
-    const candidateIds = new Set(candidates.value.map((book) => book.id))
+  const genreVisibleBooks = computed(() => {
+    const candidates = genreCandidates.value.get(filterKey(activeFilter.value)) ?? []
+    const candidateIds = new Set(candidates.map((book) => book.id))
     const kept = selectedBooks.value.filter(
       (book) => draft.value.seedBookIds.includes(book.id) && !candidateIds.has(book.id),
     )
-    return [...kept, ...candidates.value].slice(0, CANDIDATE_LIMIT)
+    return [...kept, ...candidates].slice(0, CANDIDATE_LIMIT)
+  })
+
+  /**
+   * Títulos do mural de curso ou área: os opcionais já escolhidos vêm primeiro e
+   * os obrigatórios saem da lista, porque já fazem parte do perfil.
+   */
+  const studyVisibleBooks = computed(() => {
+    const requiredIds = new Set(draft.value.seedBookIds)
+    const candidates = (studyCandidatesByMix.value.get(mixKey.value) ?? [])
+      .filter((book) => !requiredIds.has(book.id))
+    const candidateIds = new Set(candidates.map((book) => book.id))
+    const kept = selectedBooks.value.filter(
+      (book) => draft.value.studyBookIds.includes(book.id) && !candidateIds.has(book.id),
+    )
+    return [...kept, ...candidates].slice(0, CANDIDATE_LIMIT)
   })
 
   // Pré-preenche com as preferências salvas, ignorando ids que saíram do acervo.
-  function prefillFromPreferences(seedBooks: Book[]): void {
+  function prefillFromPreferences(savedBooks: Book[]): void {
     const saved = preferences.value
     if (!saved) {
       return
     }
-    const keep = (ids: readonly string[], valid: { id: string }[]) =>
+    const keep = (ids: readonly string[], valid: readonly { id: string }[]) =>
       ids.filter((id) => valid.some((item) => item.id === id))
 
-    selectedBooks.value = seedBooks
+    selectedBooks.value = savedBooks
+    const seedBookIds = keep(saved.seedBookIds, savedBooks).slice(0, REQUIRED_SEED_BOOKS)
+    const requiredIds = new Set(seedBookIds)
     draft.value = {
       areaIds: keep(saved.areaIds, areas.value),
       courseIds: keep(saved.courseIds, courses.value),
-      seedBookIds: keep(saved.seedBookIds, seedBooks).slice(0, REQUIRED_SEED_BOOKS),
+      seedBookIds,
+      studyBookIds: keep(saved.studyBookIds, savedBooks)
+        .filter((id) => !requiredIds.has(id))
+        .slice(0, OPTIONAL_STUDY_BOOKS),
     }
   }
 
   async function load(): Promise<void> {
     status.value = 'loading'
     try {
-      const [loadedAreas, loadedCourses, loadedGenres, seedBooks] = await Promise.all([
+      const saved = preferences.value
+      const savedIds = [...(saved?.seedBookIds ?? []), ...(saved?.studyBookIds ?? [])]
+      const [loadedAreas, loadedCourses, loadedGenres, savedBooks] = await Promise.all([
         getKnowledgeAreas(),
         getCourses(),
         getLiteraryGenres(),
-        getBooksByIds(preferences.value?.seedBookIds ?? []),
+        getBooksByIds(savedIds),
       ])
       areas.value = loadedAreas
       courses.value = loadedCourses
       genres.value = loadedGenres
-      prefillFromPreferences(seedBooks)
+      prefillFromPreferences(savedBooks)
       status.value = 'ready'
     } catch {
       status.value = 'error'
     }
   }
 
-  /** O que a API recebe para cada recorte. */
-  function interestsFor(filter: CandidateFilter): CandidateInterests {
+  /** O que a API recebe para cada recorte do mural por gênero. */
+  function genreInterestsFor(filter: CandidateFilter): CandidateInterests {
     if (filter.kind === 'genre') {
       return { genreIds: [filter.id], areaIds: [], courseIds: [] }
-    }
-    if (filter.kind === 'area') {
-      return { genreIds: [], areaIds: [filter.id], courseIds: draft.value.courseIds }
     }
     return {
       genreIds: genres.value.map((genre) => genre.id),
@@ -146,25 +174,56 @@ export function useTasteOnboarding() {
     }
   }
 
-  let candidatesController: AbortController | null = null
+  let genreController: AbortController | null = null
 
-  async function loadCandidates(): Promise<void> {
+  async function loadGenreCandidates(): Promise<void> {
     const filter = activeFilter.value
     const key = filterKey(filter)
-    if (candidatesByFilter.value.has(key)) {
-      candidatesStatus.value = 'ready'
+    if (genreCandidates.value.has(key)) {
+      genreCandidatesStatus.value = 'ready'
       return
     }
-    candidatesController?.abort()
-    candidatesController = new AbortController()
-    candidatesStatus.value = 'loading'
+    genreController?.abort()
+    genreController = new AbortController()
+    genreCandidatesStatus.value = 'loading'
     try {
-      const loaded = await getOnboardingCandidates(interestsFor(filter), candidatesController.signal)
-      candidatesByFilter.value = new Map(candidatesByFilter.value).set(key, loaded)
-      candidatesStatus.value = 'ready'
+      const loaded = await getOnboardingCandidates(
+        genreInterestsFor(filter),
+        genreController.signal,
+      )
+      genreCandidates.value = new Map(genreCandidates.value).set(key, loaded)
+      genreCandidatesStatus.value = 'ready'
     } catch (error) {
       if (!isCancel(error)) {
-        candidatesStatus.value = 'error'
+        genreCandidatesStatus.value = 'error'
+      }
+    }
+  }
+
+  let studyController: AbortController | null = null
+
+  async function loadStudyCandidates(): Promise<void> {
+    if (studyCandidatesByMix.value.has(mixKey.value)) {
+      studyCandidatesStatus.value = 'ready'
+      return
+    }
+    studyController?.abort()
+    studyController = new AbortController()
+    studyCandidatesStatus.value = 'loading'
+    try {
+      const loaded = await getOnboardingCandidates(
+        { genreIds: [], areaIds: draft.value.areaIds, courseIds: draft.value.courseIds },
+        studyController.signal,
+        STUDY_CANDIDATE_LIMIT,
+      )
+      studyCandidatesByMix.value = new Map(studyCandidatesByMix.value).set(
+        mixKey.value,
+        loaded,
+      )
+      studyCandidatesStatus.value = 'ready'
+    } catch (error) {
+      if (!isCancel(error)) {
+        studyCandidatesStatus.value = 'error'
       }
     }
   }
@@ -175,9 +234,9 @@ export function useTasteOnboarding() {
 
   /** Esquece a mistura "Todos", que depende das áreas e dos cursos escolhidos. */
   function forgetMixedCandidates(): void {
-    const next = new Map(candidatesByFilter.value)
+    const next = new Map(genreCandidates.value)
     next.delete(filterKey(ALL_CANDIDATES))
-    candidatesByFilter.value = next
+    genreCandidates.value = next
   }
 
   function toggleArea(areaId: string): void {
@@ -186,10 +245,6 @@ export function useTasteOnboarding() {
       courses.value.some((course) => course.id === courseId && areaIds.includes(course.areaId)),
     )
     draft.value = { ...draft.value, areaIds, courseIds }
-    // Sai do recorte de uma área que deixou de ser escolhida.
-    if (activeFilter.value.kind === 'area' && !areaIds.includes(activeFilter.value.id)) {
-      selectFilter(ALL_CANDIDATES)
-    }
   }
 
   /** Alterna um curso; ao marcá-lo, também marca a área a que ele pertence. */
@@ -203,65 +258,124 @@ export function useTasteOnboarding() {
     draft.value = { ...draft.value, areaIds, courseIds }
   }
 
-  /** Alterna um título; ignora novas escolhas quando o limite já foi atingido. */
-  function toggleBook(bookId: string): void {
+  /** Guarda o título na lista dos visíveis, para ele continuar à vista. */
+  function rememberBook(bookId: string): void {
+    if (selectedBooks.value.some((book) => book.id === bookId)) {
+      return
+    }
+    const visible =
+      step.value === 'areas' ? studyVisibleBooks.value : genreVisibleBooks.value
+    const book = visible.find((item) => item.id === bookId)
+    if (book) {
+      selectedBooks.value = [...selectedBooks.value, book]
+    }
+  }
+
+  /** Alterna um título obrigatório; ignora novas escolhas quando o limite foi atingido. */
+  function toggleSeedBook(bookId: string): void {
     const isSelected = draft.value.seedBookIds.includes(bookId)
     if (!isSelected && isComplete.value) {
       return
     }
-    const book = visibleBooks.value.find((item) => item.id === bookId)
-    if (!isSelected && book && !selectedBooks.value.some((item) => item.id === bookId)) {
-      selectedBooks.value = [...selectedBooks.value, book]
-    }
+    rememberBook(bookId)
     draft.value = { ...draft.value, seedBookIds: toggleValue(draft.value.seedBookIds, bookId) }
   }
 
-  /** Salva o rascunho como preferências, com os gêneros deduzidos dos títulos. */
-  function finish(): boolean {
+  /** Alterna um título opcional do mural de curso ou área. */
+  function toggleStudyBook(bookId: string): void {
+    if (draft.value.seedBookIds.includes(bookId)) {
+      return
+    }
+    const isSelected = draft.value.studyBookIds.includes(bookId)
+    if (!isSelected && isStudyFull.value) {
+      return
+    }
+    rememberBook(bookId)
+    draft.value = {
+      ...draft.value,
+      studyBookIds: toggleValue(draft.value.studyBookIds, bookId),
+    }
+  }
+
+  /**
+   * Salva o rascunho como preferências, com os gêneros deduzidos dos títulos
+   * obrigatórios.
+   *
+   * @param includeStudyBooks - `false` descarta os títulos opcionais, como quando
+   * a pessoa pula a tela de curso ou área.
+   * @returns `true` quando os títulos obrigatórios estão completos e as
+   * preferências foram salvas.
+   */
+  function finish(includeStudyBooks = true): boolean {
     if (!isComplete.value) {
       return false
     }
-    const chosen = selectedBooks.value.filter((book) => draft.value.seedBookIds.includes(book.id))
+    const studyBookIds = includeStudyBooks ? draft.value.studyBookIds : []
+    const chosen = selectedBooks.value.filter((book) =>
+      draft.value.seedBookIds.includes(book.id),
+    )
     const genreIds = inferGenreIds(chosen, genres.value.map((genre) => genre.id))
-    save({ ...draft.value, genreIds })
+    save({
+      areaIds: draft.value.areaIds,
+      courseIds: draft.value.courseIds,
+      seedBookIds: draft.value.seedBookIds,
+      studyBookIds,
+      genreIds,
+    })
     return true
   }
 
-  // Áreas e cursos que compõem a mistura "Todos".
-  const mixKey = computed(() => `${draft.value.areaIds.join(',')}|${draft.value.courseIds.join(',')}`)
-
   // Busca o recorte atual quando as opções terminam de carregar, a cada troca de
   // recorte e quando áreas ou cursos mudam (a mistura guardada deixa de valer).
-  watch([status, activeFilter, mixKey], ([loadStatus, , mix], [, , previousMix]) => {
-    if (mix !== previousMix) {
-      forgetMixedCandidates()
-    }
-    if (loadStatus === 'ready') {
-      void loadCandidates()
+  // Fora da etapa de gêneros, só descarta a mistura: o mural não está à vista.
+  watch(
+    [status, step, activeFilter, mixKey],
+    ([loadStatus, currentStep, , mix], [, , , previousMix]) => {
+      if (mix !== previousMix) {
+        forgetMixedCandidates()
+      }
+      if (loadStatus === 'ready' && currentStep === 'genres') {
+        void loadGenreCandidates()
+      }
+    },
+  )
+
+  // O mural de curso ou área só busca ao entrar na etapa; a mistura mudou ou a
+  // etapa foi aberta de novo, e o recorte ainda não está guardado.
+  watch([status, step, mixKey], ([loadStatus, currentStep]) => {
+    if (loadStatus === 'ready' && currentStep === 'areas') {
+      void loadStudyCandidates()
     }
   })
 
-  onUnmounted(() => candidatesController?.abort())
+  onUnmounted(() => {
+    genreController?.abort()
+    studyController?.abort()
+  })
 
   return {
     status,
     genres,
     areas,
-    coursesByLevel,
-    selectedAreas,
-    selectedCourses,
+    courses,
     draft,
     activeFilter,
-    visibleBooks,
-    candidatesStatus,
+    genreVisibleBooks,
+    genreCandidatesStatus,
+    studyVisibleBooks,
+    studyCandidatesStatus,
+    studyCount,
+    isStudyFull,
     isComplete,
     missingBooks,
     load,
-    loadCandidates,
+    loadGenreCandidates,
+    loadStudyCandidates,
     selectFilter,
     toggleArea,
     toggleCourse,
-    toggleBook,
+    toggleSeedBook,
+    toggleStudyBook,
     finish,
   }
 }

@@ -454,13 +454,19 @@ not rank books.
 ### 10.3 Preferences persistence
 
 - `localStorage` key `if-explore:preferences`, JSON with a `version: 1` field.
-- Shape: `{ version, areaIds, courseIds, seedBookIds, genreIds, updatedAt }`.
+- Shape: `{ version, areaIds, courseIds, seedBookIds, studyBookIds, genreIds, updatedAt }`.
+  `seedBookIds` holds the 3 required titles (genre wall) and `studyBookIds` up
+  to 3 optional titles (course/area wall); data saved before `studyBookIds`
+  existed is read as an empty list.
 - Data read from storage is untrusted: parse as `unknown`, validate the shape,
   and treat invalid data as "no preferences". Consumers ignore ids that no
   longer exist in the catalog.
 - Wrap every storage access in `try/catch` (private mode, blocked storage);
   the app must work in-memory if storage fails.
-- "Has preferences" means at least one area and three seed books.
+- "Has preferences" means three seed books; areas, courses, genres, and study
+  books are optional.
+- `toProfileBody` merges both book lists into `seedBookIds` for the API, so the
+  optional picks also feed the shelves and never come back as recommendations.
 - Tell the visitor, in the interface, that preferences stay only in this browser.
 
 ## 11. Routes and flow
@@ -468,12 +474,14 @@ not rank books.
 | Path | View | Notes |
 |---|---|---|
 | `/` | `features/welcome/views/WelcomeView.vue` | Entry point |
-| `/onboarding` | `features/onboarding/views/TasteOnboardingView.vue` | One screen, focus mode |
+| `/onboarding` | `features/onboarding/views/TasteOnboardingView.vue` | Genre wall, focus mode |
+| `/onboarding?step=areas` | `features/onboarding/views/TasteOnboardingView.vue` | Optional course/area wall, focus mode |
 | `/home` | `features/home/views/HomeView.vue` | Guard: redirect to `/` without preferences |
 | `/catalog` | `features/catalog/views/CatalogView.vue` | No guard; search, filters, and sort live in the query |
 | `/books/:id` | `features/book-detail/views/BookDetailView.vue` | No guard; unknown ids show a not-found state |
 
-Flow: welcome → onboarding (3 titles from a wall of covers filtered by genre, optional course or areas) → home. Returning
+Flow: welcome → onboarding (3 titles from a wall of covers filtered by genre,
+then, optionally, up to 3 more filtered by course or area) → home. Returning
 visitors with saved preferences can go straight from the welcome to the home or
 restart the flow, with previous answers pre-filled. From any book card, the
 visitor opens the book page, whose related shelf leads to other books.
