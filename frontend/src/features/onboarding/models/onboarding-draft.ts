@@ -1,24 +1,28 @@
 import type { Book } from '../../../models/book'
-import { REQUIRED_SEED_BOOKS } from '../../../models/reading-preferences'
+import {
+  OPTIONAL_STUDY_BOOKS,
+  REQUIRED_SEED_BOOKS,
+} from '../../../models/reading-preferences'
 
 /**
  * Escolhas em andamento, ainda não salvas como preferências. Os gêneros não ficam
- * aqui: são deduzidos dos títulos escolhidos ao salvar (`inferGenreIds`).
+ * aqui: são deduzidos dos títulos obrigatórios ao salvar (`inferGenreIds`).
  */
 export interface OnboardingDraft {
   areaIds: string[]
   courseIds: string[]
   seedBookIds: string[]
+  /** Títulos opcionais do mural de curso ou área. */
+  studyBookIds: string[]
 }
 
 /**
- * Recorte do mural de títulos: a mistura de todos os gêneros (com as áreas e os
- * cursos escolhidos), um gênero ou uma área.
+ * Recorte do mural por gênero: a mistura de todos os gêneros (com as áreas e os
+ * cursos escolhidos) ou um gênero.
  */
 export type CandidateFilter =
   | { kind: 'all' }
   | { kind: 'genre'; id: string }
-  | { kind: 'area'; id: string }
 
 export const ALL_CANDIDATES: CandidateFilter = { kind: 'all' }
 
@@ -31,8 +35,13 @@ export function canFinish(draft: OnboardingDraft): boolean {
   return draft.seedBookIds.length === REQUIRED_SEED_BOOKS
 }
 
+/** Indica se ainda cabe outro título opcional no mural de curso ou área. */
+export function canChooseStudyBook(draft: OnboardingDraft): boolean {
+  return draft.studyBookIds.length < OPTIONAL_STUDY_BOOKS
+}
+
 /**
- * Deduz os gêneros de leitura a partir dos títulos escolhidos.
+ * Deduz os gêneros de leitura a partir dos títulos obrigatórios escolhidos.
  *
  * @param books - Títulos escolhidos.
  * @param validIds - Gêneros que existem na taxonomia.

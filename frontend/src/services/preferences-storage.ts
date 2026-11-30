@@ -19,19 +19,22 @@ function parsePreferences(value: unknown): ReadingPreferences | null {
 
   const record: Record<string, unknown> = { ...value }
   const { version, areaIds, courseIds, seedBookIds, genreIds, updatedAt } = record
+  // Preferências antigas não têm os títulos opcionais de curso ou área.
+  const studyBookIds = record.studyBookIds === undefined ? [] : record.studyBookIds
 
   if (
     version !== 1 ||
     !isStringArray(areaIds) ||
     !isStringArray(courseIds) ||
     !isStringArray(seedBookIds) ||
+    !isStringArray(studyBookIds) ||
     !isStringArray(genreIds) ||
     typeof updatedAt !== 'string'
   ) {
     return null
   }
 
-  return { version, areaIds, courseIds, seedBookIds, genreIds, updatedAt }
+  return { version, areaIds, courseIds, seedBookIds, studyBookIds, genreIds, updatedAt }
 }
 
 /**

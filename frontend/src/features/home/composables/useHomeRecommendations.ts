@@ -1,11 +1,13 @@
 import { onMounted, ref } from 'vue'
 import { useReadingPreferences } from '../../../composables/useReadingPreferences'
+import { loadShuffleSeed, renewShuffleSeed } from '../../../lib/shuffle-seed'
 import type { KnowledgeArea } from '../../../models/taxonomy'
 import type { Shelf } from '../models/recommendation'
 import { getHomeRecommendations } from '../services/recommendation-service'
-import { loadShuffleSeed, renewShuffleSeed } from '../services/shuffle-seed-storage'
 
 type LoadStatus = 'loading' | 'ready' | 'error'
+
+const HOME_SHUFFLE_SEED_KEY = 'if-explore:home-shuffle-seed'
 
 /**
  * Carrega as prateleiras de recomendação a partir das preferências salvas.
@@ -22,7 +24,7 @@ export function useHomeRecommendations() {
   const status = ref<LoadStatus>('loading')
   const shelves = ref<Shelf[]>([])
   const areas = ref<KnowledgeArea[]>([])
-  let shuffleSeed = loadShuffleSeed()
+  let shuffleSeed = loadShuffleSeed(HOME_SHUFFLE_SEED_KEY)
 
   async function reload(): Promise<void> {
     const profile = preferences.value
@@ -42,7 +44,7 @@ export function useHomeRecommendations() {
   }
 
   async function shuffle(): Promise<void> {
-    shuffleSeed = renewShuffleSeed()
+    shuffleSeed = renewShuffleSeed(HOME_SHUFFLE_SEED_KEY)
     await reload()
   }
 

@@ -356,6 +356,14 @@ class RecommendationTests(ApiTestCase):
         self.assertEqual(candidates[1]["id"], TCC)
 
 
+    def test_candidates_shuffle_seed_is_stable_and_keeps_the_limit(self) -> None:
+        url = ("/api/recommendations/candidates?area=technology&area=health-sciences"
+               "&limit=2&shuffleSeed=7")
+        first = [b["id"] for b in self.get(url)]
+        self.assertEqual(len(first), 2)
+        self.assertEqual([b["id"] for b in self.get(url)], first)
+
+
 class StatusTests(ApiTestCase):
     def test_status(self) -> None:
         status = self.get("/api/status")

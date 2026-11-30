@@ -49,9 +49,9 @@ Ficam em [recommendations.py](../backend/catalog/services/recommendations.py).
 
 A home tem três prateleiras, nesta ordem:
 
-1. **Dos seus gêneros:** livros dos gêneros escolhidos, intercalados entre os gêneros. A ordem considera o perfil inteiro: curso +4, área +2, gênero +1,5 e +1 por assunto em comum com os 3 livros escolhidos.
+1. **Dos seus gêneros:** livros dos gêneros escolhidos, intercalados entre os gêneros. A ordem considera o perfil inteiro: curso +4, área +2, gênero +1,5 e +1 por assunto em comum com os livros escolhidos.
 2. **Escolhidos para você:** só curso (+4) e área (+2).
-3. **Parecidos com os que você escolheu:** a afinidade dos 3 livros do onboarding, intercalada.
+3. **Parecidos com os que você escolheu:** a afinidade dos livros escolhidos (até 3 por gênero e até 3 de curso ou área), intercalada.
 
 Regras gerais:
 - Cada livro aparece uma vez só na página, e os livros escolhidos nunca voltam.

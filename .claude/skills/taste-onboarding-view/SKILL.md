@@ -1,6 +1,6 @@
 ---
 name: taste-onboarding-view
-description: Implement or change the IF Explore taste onboarding (route `/onboarding`, TasteOnboardingView.vue) — the one-screen "Descobrir minhas leituras" flow where the visitor taps three titles on a wall of covers filterable by literary genre, optionally adds a campus course or study areas, and saves preferences before going to the home.
+description: Implement or change the IF Explore taste onboarding (route `/onboarding`, TasteOnboardingView.vue) — two walls of covers: three required titles filtered by literary genre, then an optional screen with up to three more filtered by campus course or study area. Saves preferences before going to the home.
 ---
 
 # Taste onboarding view
@@ -12,50 +12,78 @@ reuse them, never duplicate them.
 
 ## 1. Goal
 
-Pick books, not categories: one screen with a wall of covers, like the
-Netflix/Pinterest taste pickers. Literary genres lead, as filters of the wall;
-the academic profile (course and areas) stays available but optional and out
-of the way. A visitor should finish in under a minute, with about 5 taps.
+Pick books, not categories: walls of covers, like the Netflix/Pinterest taste
+pickers. Literary genres lead and are mandatory; the academic profile (course and
+areas) is a second, optional screen, out of the way. A visitor who skips it
+finishes in under a minute.
 
-Modern, simple UX, but the UI stays within the project's visual standard: no
-decorative icons or emojis, no slogans, plain copy.
+Two independent limits:
 
-## 2. The screen
+- the genre wall requires exactly 3 titles (`seedBookIds`);
+- the course/area wall accepts up to 3 more (`studyBookIds`), all optional.
+
+## 2. Screens
+
+The stage lives in the URL (`?step=areas`), so browser back returns to the genre
+wall instead of leaving the onboarding. Each stage has one `h1`; on change,
+focus it (it has `tabindex="-1"`), which also brings the page to the top.
+
+### Step 1 — genre wall
 
 - Title (serif, h1): "Escolha 3 livros que você leria". Helper: "Filtre por
   gênero para ver mais de cada estilo."
-- Filter chips (`CandidateFilters.vue`): "Todos", each literary genre, then the
-  areas the visitor chose. One active at a time. They scroll horizontally on
-  mobile and wrap at `md`+.
+- Filter chips (`CandidateFilters.vue`): "Todos" and each literary genre. One
+  active at a time; horizontal scroll on mobile, wrap at `md`+.
   - "Todos" mixes every genre plus the chosen areas and courses.
-  - A genre or an area shows only its titles.
   - All come from `getOnboardingCandidates` (`GET /api/recommendations/candidates`
-    with `genre`, `area`, `course`, `limit=12`). The API alternates genres and
-    areas, starting with a genre, so a chosen area is in "Todos" even with more
-    groups than titles.
+    with `genre`, `area`, `course`, `limit=12`).
   - Each filter is fetched once and kept; changing areas or courses drops the
     stored "Todos" mix. A new request cancels the previous one.
-- "Curso ou área de estudo" row below the filters (not "Estuda no IF?": areas
-  are for anyone): shows the chosen courses (or areas) or "Opcional", and opens
-  `StudyDialog.vue`, a side `<dialog>` like the catalog filters, with the courses
-  grouped by level (técnico integrado, técnico concomitante/subsequente,
-  graduação, pós-graduação) and the knowledge areas. No search: the list is
-  short. Selecting a course also
-  selects its area; deselecting an area removes its selected courses.
-- Wall of covers (`BookWall.vue`): cover, title, and author; at most 12 titles,
-  which close every row: 3 columns at base (4 rows), 4 at `sm` (3 rows), 6 at
-  `md`+ (2 rows). No "show more": the filters are how to see other titles.
-  - Picked titles from another filter come first and take the place of the
-    last candidates, so they stay in view; picked titles already in the filter
-    stay in place.
-  - When 3 are picked, the other cards become `aria-disabled` and dimmed;
-    deselecting one re-enables them. Never replace a pick silently.
+- Entry card for the optional stage, where the old "Curso ou área de estudo" row
+  was: a `primary-soft` card with a library icon, eyebrow "Opcional", title
+  "Livros do seu curso ou área", helper "Escolha até 3 títulos a mais para as
+  recomendações." and an arrow. It opens `?step=areas`.
+- Wall of covers (`BookWall.vue`): cover, title, author; at most 12 titles, which
+  close every row: 3 columns at base (4 rows), 4 at `sm` (3 rows), 6 at `md`+
+  (2 rows). No "show more": the filters are how to see other titles.
+  - Picked titles from another filter come first and take the place of the last
+    candidates; picked titles already in the filter stay in place.
+  - When 3 are picked, the other cards become `aria-disabled` and dimmed.
   - Loading without titles shows cover skeletons; errors have a retry.
-  - If a filter has fewer than 3 titles, the API completes the list with other
-    titles.
+  - "Ver outras sugestões" below the wall sends a new `shuffleSeed`: the API
+    sorts within the best of each group, the same seed keeps the same batch, and
+    the picked titles stay visible. The wall keeps 12 titles.
 - Sticky action bar: three dots and "Faltam N títulos" / "3 títulos escolhidos"
   (`aria-live`), and "Me recomende". The button stays enabled; tapping it before
   3 picks turns the hint red instead of saving.
+
+### Step 2 — course or area wall (optional)
+
+- Back link: "Voltar aos livros por gênero" (goes to `/onboarding`, keeping the
+  draft). The header keeps focus mode.
+- Title: "Livros do seu curso ou área". Helper: up to 3 titles of the chosen
+  course or areas join the recommendations.
+- Chips inline (`StudyFilters.vue`) with progressive disclosure: the 8 areas are
+  always visible; courses appear only after an area is chosen, grouped by level
+  and in alphabetical order, with the degree prefix removed when the short name
+  would not collide (`courseDisplayNames`). On mobile each chip row (areas and
+  each level group) scrolls horizontally, like the genre filters; from `md` the
+  rows wrap, so nothing is hidden on desktop. Selecting a course also selects its
+  area; deselecting an area removes its courses. There is no active-filter chip:
+  the wall always shows the mix of every selected area and course, so chips
+  toggle the profile itself.
+- Wall of covers: same grid, up to 12 titles. Titles already picked as required
+  are excluded, so the optional picks never duplicate them. The 3 optional picks
+  stay first when switching the selection. "Ver outras sugestões" renews the
+  seed of this wall only.
+  - Candidates come from `GET /api/recommendations/candidates` with `area` and
+    `course`, no genre, and `limit=15` (3 extra for the excluded required titles).
+  - One list per selection mix, cached; a new mix cancels the previous request.
+- Sticky action bar: three dots and "Opcional · N de 3 livros escolhidos", or the
+  missing genre titles in red if the visitor arrived early. The only action
+  returns to the genre wall, keeping the draft: "Voltar" when nothing was chosen
+  (or "Finalizar" after choosing an area, course, or optional book). Saving
+  happens on the genre wall, with "Me recomende".
 
 ## 3. Layout
 
@@ -67,27 +95,48 @@ AppHeader focus: [BrandMark] IF Explore                    [☰ menu]
 [← Voltar]
 Title (serif, h1) · helper
 [Todos] [Romance] [Aventura] …           ← scrolls sideways on mobile
-[Curso ou área de estudo · Opcional            →]
+[Opcional · Livros do seu curso ou área        →]   ← tinted card
 Wall of covers                           ← scrolls
 ───────────────────────────────────────
 Sticky action bar: ●○○ Faltam 2 títulos · [Me recomende]
 ```
 
+```
+AppHeader focus: [BrandMark] IF Explore                    [☰ menu]
+[← Voltar aos livros por gênero]
+Title (serif, h1) · helper
+ÁREAS DO CONHECIMENTO
+[Ciências Agrárias ✓] [Ciências Humanas] [Tecnologia] …   ← scroll on mobile
+CURSOS DAS ÁREAS ESCOLHIDAS
+TÉCNICO INTEGRADO AO ENSINO MÉDIO
+[Agroindústria] [Agropecuária] [Alimentos] …               ← ≤6, scroll on mobile
+GRADUAÇÃO
+[Administração] [Sistemas de Informação] …
+Wall of covers                            ← required picks excluded
+───────────────────────────────────────
+Sticky action bar: ●○○ Opcional · 0 de 3 livros · [Voltar | Finalizar]
+```
+
 ## 4. State and persistence
 
-- `useTasteOnboarding.ts` owns the draft (`areaIds`, `courseIds`,
-  `seedBookIds`), the active filter, the stored candidates, and the final
-  payload.
+- `useTasteOnboarding.ts` receives the current stage (`Ref<OnboardingStep>`) from
+  the route and owns the draft (`areaIds`, `courseIds`, `seedBookIds`,
+  `studyBookIds`), the active genre filter, the stored candidates of both walls,
+  a shuffle seed per wall, and the final payload.
 - Pre-fill from saved preferences (returning visitor, or "Ajustar preferências"
-  in the header menu, which links to `/onboarding`). Saved seed books are loaded
-  with `getBooksByIds`; ids that left the collection are dropped.
+  in the header menu, which opens `/onboarding?step=areas` when preferences
+  exist). Saved books (required and optional) are loaded with `getBooksByIds`;
+  ids that left the collection are dropped and optional ids never repeat a
+  required one.
 - Save only on "Me recomende", through `useReadingPreferences()`; abandoning the
   flow must not overwrite existing preferences.
-- `genreIds` are not picked directly: `inferGenreIds` derives them from the
-  genres of the 3 chosen titles, most frequent first.
-- Preferences are complete with exactly 3 seed books (`isCompletePreferences`);
-  genres, areas, and courses are optional. Count rules are pure functions in
-  `models/onboarding-draft.ts`.
+- `genreIds` are not picked directly: `inferGenreIds` derives them from the 3
+  required titles only, most frequent first.
+- Preferences are complete with exactly 3 required seed books
+  (`isCompletePreferences`); genres, areas, courses, and study books are
+  optional. `toProfileBody` merges `seedBookIds` and `studyBookIds` for the API.
+- Count rules are pure functions in `models/onboarding-draft.ts`
+  (`canFinish`, `canChooseStudyBook`, `inferGenreIds`, `toggleValue`).
 
 ## 5. Structure
 
@@ -95,23 +144,38 @@ Sticky action bar: ●○○ Faltam 2 títulos · [Me recomende]
 src/features/onboarding/
 ├── views/TasteOnboardingView.vue
 ├── composables/useTasteOnboarding.ts
-├── models/onboarding-draft.ts       (draft, filters, pure rules)
-├── services/onboarding-service.ts   (candidates from the API)
+├── models/
+│   ├── onboarding-draft.ts        (draft, filters, pure rules)
+│   └── course-labels.ts           (short course names for the chips)
+├── services/
+│   ├── onboarding-service.ts         (candidates from the API)
+│   └── chip-scroll-hint.ts           (once-per-browser scroll hint)
 └── components/
-    ├── CandidateFilters.vue
+    ├── CandidateFilters.vue         (genre chips)
+    ├── ChipScrollRow.vue            (scrollable chip row + first-run hint)
+    ├── StudyFilters.vue             (area and course chips)
     ├── BookWall.vue
-    ├── StudyDialog.vue
     └── OnboardingActionBar.vue
 ```
 
 Shared pieces (`SelectableChip`, `BookCover`, icons) come from `src/components/`.
 
+On mobile, every chip row that overflows (`scrollWidth > clientWidth`) shows a
+one-time hint: a thin right chevron that nudges forward twice over a soft fade of
+the page background. It is dismissed on the first touch, scroll, or focus, or
+after 4 seconds, and never appears again in that browser
+(`if-explore:chip-scroll-hint` in `localStorage`). A flag in memory makes sure
+only one row claims it per page. With reduced motion the chevron stays still.
+
 ## 6. Done when
 
-- Full flow works with keyboard only, including the dialog (Esc closes it).
-- Exactly 3 books are enforced; preferences saved with the shape in design
-  guidelines §10.3, with genres inferred from the books.
-- One candidates request on load; switching back to a filter does not refetch.
+- Full flow works with keyboard only, including browser back between stages.
+- Exactly 3 required books are enforced; the optional stage saves at most 3 more
+  and never requires them.
+- Preferences saved with the shape in design guidelines §10.3, with genres
+  inferred from the required books.
+- One candidates request per filter on the genre wall and one per selection mix
+  on the course/area wall; switching back does not refetch.
 - Works at 360px (sticky bar does not cover the last grid row) and at 1440px, in
   light and dark themes.
 - No hardcoded interface text; `npm run lint`, `npm run typecheck`, and
