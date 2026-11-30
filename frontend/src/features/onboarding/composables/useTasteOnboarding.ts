@@ -78,6 +78,7 @@ export function useTasteOnboarding(step: Ref<OnboardingStep>) {
   const genreSeed = ref<number | null>(null)
   const genreCandidates = ref(new Map<string, Book[]>())
   const genreCandidatesStatus = ref<LoadStatus>('loading')
+  const genreMoreError = ref(false)
 
   // O mural de curso ou área tem um único recorte: a mistura das áreas e cursos
   // escolhidos. Os candidatos ficam guardados por escolha e semente, para não
@@ -88,6 +89,7 @@ export function useTasteOnboarding(step: Ref<OnboardingStep>) {
   const studySeed = ref<number | null>(null)
   const studyCandidatesByKey = ref(new Map<string, Book[]>())
   const studyCandidatesStatus = ref<LoadStatus>('loading')
+  const studyMoreError = ref(false)
   const studyKey = computed(() => `${mixKey.value}@${studySeed.value ?? 'relevance'}`)
 
   /** Chave do recorte do mural de gêneros, que também depende da semente. */
@@ -193,12 +195,13 @@ export function useTasteOnboarding(step: Ref<OnboardingStep>) {
 
   let genreController: AbortController | null = null
 
-  async function loadGenreCandidates(): Promise<void> {
+  async function loadGenreCandidates(): Promise<boolean> {
     const filter = activeFilter.value
     const key = genreKey(filter)
     if (genreCandidates.value.has(key)) {
       genreCandidatesStatus.value = 'ready'
-      return
+      genreMoreError.value = false
+      return true
     }
     genreController?.abort()
     genreController = new AbortController()
@@ -212,19 +215,24 @@ export function useTasteOnboarding(step: Ref<OnboardingStep>) {
       )
       genreCandidates.value = new Map(genreCandidates.value).set(key, loaded)
       genreCandidatesStatus.value = 'ready'
+      genreMoreError.value = false
+      return true
     } catch (error) {
       if (!isCancel(error)) {
         genreCandidatesStatus.value = 'error'
       }
+      return false
     }
   }
 
   let studyController: AbortController | null = null
 
-  async function loadStudyCandidates(): Promise<void> {
-    if (studyCandidatesByKey.value.has(studyKey.value)) {
+  async function loadStudyCandidates(): Promise<boolean> {
+    const key = studyKey.value
+    if (studyCandidatesByKey.value.has(key)) {
       studyCandidatesStatus.value = 'ready'
-      return
+      studyMoreError.value = false
+      return true
     }
     studyController?.abort()
     studyController = new AbortController()
@@ -236,31 +244,60 @@ export function useTasteOnboarding(step: Ref<OnboardingStep>) {
         STUDY_CANDIDATE_LIMIT,
         studySeed.value ?? undefined,
       )
-      studyCandidatesByKey.value = new Map(studyCandidatesByKey.value).set(
-        studyKey.value,
-        loaded,
-      )
+      studyCandidatesByKey.value = new Map(studyCandidatesByKey.value).set(key, loaded)
       studyCandidatesStatus.value = 'ready'
+      studyMoreError.value = false
+      return true
     } catch (error) {
       if (!isCancel(error)) {
         studyCandidatesStatus.value = 'error'
       }
+      return false
     }
   }
 
   /** Sorteia outro lote no mural de gêneros, mantendo os títulos escolhidos. */
-  function refreshGenreCandidates(): void {
+  async function refreshGenreCandidates(): Promise<void> {
+    const previousSeed = genreSeed.value
+    const filter = activeFilter.value
+    genreMoreError.value = false
     genreSeed.value = createShuffleSeed()
-    void loadGenreCandidates()
+    if (await loadGenreCandidates()) {
+      return
+    }
+    // Falhou ou foi cancelada por uma troca de recorte: o recorte atual manda.
+    if (filterKey(filter) !== filterKey(activeFilter.value)) {
+      return
+    }
+    genreSeed.value = previousSeed
+    genreMoreError.value = true
+    // O lote anterior continua na tela, em vez de deixar o mural vazio.
+    if (genreCandidates.value.has(genreKey(activeFilter.value))) {
+      genreCandidatesStatus.value = 'ready'
+    }
   }
 
   /** Sorteia outro lote no mural de curso ou área, mantendo os escolhidos. */
-  function refreshStudyCandidates(): void {
+  async function refreshStudyCandidates(): Promise<void> {
+    const previousSeed = studySeed.value
+    const mix = mixKey.value
+    studyMoreError.value = false
     studySeed.value = createShuffleSeed()
-    void loadStudyCandidates()
+    if (await loadStudyCandidates()) {
+      return
+    }
+    if (mix !== mixKey.value) {
+      return
+    }
+    studySeed.value = previousSeed
+    studyMoreError.value = true
+    if (studyCandidatesByKey.value.has(studyKey.value)) {
+      studyCandidatesStatus.value = 'ready'
+    }
   }
 
   function selectFilter(filter: CandidateFilter): void {
+    genreMoreError.value = false
     activeFilter.value = filter
   }
 
@@ -277,6 +314,7 @@ export function useTasteOnboarding(step: Ref<OnboardingStep>) {
   }
 
   function toggleArea(areaId: string): void {
+    studyMoreError.value = false
     const areaIds = toggleValue(draft.value.areaIds, areaId)
     const courseIds = draft.value.courseIds.filter((courseId) =>
       courses.value.some((course) => course.id === courseId && areaIds.includes(course.areaId)),
@@ -286,6 +324,7 @@ export function useTasteOnboarding(step: Ref<OnboardingStep>) {
 
   /** Alterna um curso; ao marcá-lo, também marca a área a que ele pertence. */
   function toggleCourse(courseId: string): void {
+    studyMoreError.value = false
     const courseIds = toggleValue(draft.value.courseIds, courseId)
     const areaId = courses.value.find((course) => course.id === courseId)?.areaId
     const areaIds =
@@ -397,8 +436,10 @@ export function useTasteOnboarding(step: Ref<OnboardingStep>) {
     activeFilter,
     genreVisibleBooks,
     genreCandidatesStatus,
+    genreMoreError,
     studyVisibleBooks,
     studyCandidatesStatus,
+    studyMoreError,
     studyCount,
     isStudyFull,
     isComplete,

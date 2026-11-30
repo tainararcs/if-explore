@@ -43,10 +43,14 @@ const HINT_DURATION_MS = 4_000
 const scroller = useTemplateRef<HTMLElement>('scroller')
 const showHint = ref(false)
 let timer: number | undefined
+let disposed = false
 
 onMounted(async () => {
   // Espera o primeiro render para medir a largura real dos chips.
   await nextTick()
+  if (disposed) {
+    return
+  }
   const element = scroller.value
   if (!element || element.scrollWidth <= element.clientWidth + 1) {
     return
@@ -67,7 +71,10 @@ function dismiss(): void {
   markChipScrollHintSeen()
 }
 
-onUnmounted(() => window.clearTimeout(timer))
+onUnmounted(() => {
+  disposed = true
+  window.clearTimeout(timer)
+})
 </script>
 
 <style scoped>

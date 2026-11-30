@@ -186,6 +186,7 @@ export const ptBR = {
       error: 'Não foi possível carregar os títulos.',
       retry: 'Tentar novamente',
       more: 'Ver outras sugestões',
+      moreError: 'Não foi possível buscar outras sugestões.',
     },
   },
   home: {

@@ -117,8 +117,15 @@
 
         <div
           v-if="genreCandidatesStatus !== 'error'"
-          class="mt-6 flex justify-center"
+          class="mt-6 flex flex-col items-center gap-2"
         >
+          <p
+            v-if="genreMoreError"
+            class="m-0 text-small text-danger"
+            role="alert"
+          >
+            {{ t('onboarding.books.moreError') }}
+          </p>
           <button
             type="button"
             class="button button--secondary"
@@ -169,8 +176,15 @@
 
         <div
           v-if="studyCandidatesStatus !== 'error'"
-          class="mt-6 flex justify-center"
+          class="mt-6 flex flex-col items-center gap-2"
         >
+          <p
+            v-if="studyMoreError"
+            class="m-0 text-small text-danger"
+            role="alert"
+          >
+            {{ t('onboarding.books.moreError') }}
+          </p>
           <button
             type="button"
             class="button button--secondary"
@@ -265,8 +279,10 @@ const {
   activeFilter,
   genreVisibleBooks,
   genreCandidatesStatus,
+  genreMoreError,
   studyVisibleBooks,
   studyCandidatesStatus,
+  studyMoreError,
   studyCount,
   isStudyFull,
   isComplete,
