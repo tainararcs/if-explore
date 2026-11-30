@@ -131,9 +131,15 @@ export function useTasteOnboarding(step: Ref<OnboardingStep>) {
     selectedBooks.value = savedBooks
     const seedBookIds = keep(saved.seedBookIds, savedBooks).slice(0, REQUIRED_SEED_BOOKS)
     const requiredIds = new Set(seedBookIds)
+    const areaIds = keep(saved.areaIds, areas.value)
+    // Um curso só faz sentido com a área dele marcada (a tela de curso/área
+    // mostra apenas os cursos das áreas escolhidas).
+    const courseIds = keep(saved.courseIds, courses.value).filter((id) =>
+      courses.value.some((course) => course.id === id && areaIds.includes(course.areaId)),
+    )
     draft.value = {
-      areaIds: keep(saved.areaIds, areas.value),
-      courseIds: keep(saved.courseIds, courses.value),
+      areaIds,
+      courseIds,
       seedBookIds,
       studyBookIds: keep(saved.studyBookIds, savedBooks)
         .filter((id) => !requiredIds.has(id))

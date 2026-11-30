@@ -238,6 +238,11 @@ leading check icon. Render as `<button type="button" aria-pressed>`. Group chips
 in a `<fieldset>` with a `<legend>` and wrap them with `flex-wrap` and
 `gap: var(--space-2)`.
 
+The check slot is reserved in every chip (invisible when unselected) and the
+font weight does not change, so selecting never changes the chip width or
+reflows the row. Labels stay on one line and truncate, with the full name in
+`title` when the visible label is abbreviated.
+
 ### 7.3 Inputs and search
 
 The search field is a pill with a leading magnifier icon, a clear button when it

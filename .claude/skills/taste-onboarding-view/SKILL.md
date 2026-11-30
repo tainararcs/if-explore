@@ -60,11 +60,15 @@ focus it (it has `tabindex="-1"`), which also brings the page to the top.
   draft). The header keeps focus mode.
 - Title: "Livros do seu curso ou área". Helper: up to 3 titles of the chosen
   course or areas join the recommendations.
-- Chips inline (`StudyFilters.vue`), two fieldsets with eyebrow legends: "Áreas
-  do conhecimento" and "Cursos do campus". Each row scrolls horizontally at base
-  and wraps at `md`+. Selecting a course also selects its area; deselecting an
-  area removes its courses. There is no active-filter chip: the wall always shows
-  the mix of every selected area and course, so chips toggle the profile itself.
+- Chips inline (`StudyFilters.vue`) with progressive disclosure: the 8 areas are
+  always visible; courses appear only after an area is chosen, grouped by level
+  and in alphabetical order, with the degree prefix removed when the short name
+  would not collide (`courseDisplayNames`). On mobile each chip row (areas and
+  each level group) scrolls horizontally, like the genre filters; from `md` the
+  rows wrap, so nothing is hidden on desktop. Selecting a course also selects its
+  area; deselecting an area removes its courses. There is no active-filter chip:
+  the wall always shows the mix of every selected area and course, so chips
+  toggle the profile itself.
 - Wall of covers: same grid, up to 12 titles. Titles already picked as required
   are excluded, so the optional picks never duplicate them. The 3 optional picks
   stay first when switching the selection.
@@ -98,9 +102,12 @@ AppHeader focus: [BrandMark] IF Explore                    [☰ menu]
 [← Voltar aos livros por gênero]
 Title (serif, h1) · helper
 ÁREAS DO CONHECIMENTO
-[Ciências Agrárias] [Ciências Humanas] …  ← chip row
-CURSOS DO CAMPUS
-[Agronomia] [Informática] …               ← chip row
+[Ciências Agrárias ✓] [Ciências Humanas] [Tecnologia] …   ← scroll on mobile
+CURSOS DAS ÁREAS ESCOLHIDAS
+TÉCNICO INTEGRADO AO ENSINO MÉDIO
+[Agroindústria] [Agropecuária] [Alimentos] …               ← ≤6, scroll on mobile
+GRADUAÇÃO
+[Administração] [Sistemas de Informação] …
 Wall of covers                            ← required picks excluded
 ───────────────────────────────────────
 Sticky action bar: ●○○ Opcional · 0 de 3 livros · [Voltar | Finalizar]
@@ -133,7 +140,9 @@ Sticky action bar: ●○○ Opcional · 0 de 3 livros · [Voltar | Finalizar]
 src/features/onboarding/
 ├── views/TasteOnboardingView.vue
 ├── composables/useTasteOnboarding.ts
-├── models/onboarding-draft.ts       (draft, filters, pure rules)
+├── models/
+│   ├── onboarding-draft.ts        (draft, filters, pure rules)
+│   └── course-labels.ts           (short course names for the chips)
 ├── services/onboarding-service.ts   (candidates from the API)
 └── components/
     ├── CandidateFilters.vue         (genre chips)

@@ -69,7 +69,7 @@
         class="mt-3 first-of-type:mt-0"
       >
         <p class="m-0 mb-2 text-caption text-text-muted">
-          {{ t(`catalog.filters.levels.${group.level}`) }}
+          {{ t(`courseLevels.${group.level}`) }}
         </p>
         <div class="flex flex-wrap gap-2">
           <SelectableChip
@@ -77,6 +77,7 @@
             :key="course.id"
             size="small"
             :selected="state.courseIds.includes(course.id)"
+            :title="course.name"
             @toggle="emit('update', { courseIds: toggled(state.courseIds, course.id) })"
           >
             {{ course.name }}
