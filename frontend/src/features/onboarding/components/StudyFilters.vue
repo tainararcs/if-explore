@@ -1,8 +1,8 @@
 <!--
   Recorte do mural de curso ou área do onboarding, por divulgação progressiva:
   as áreas do conhecimento ficam sempre à vista e os cursos só aparecem depois de
-  uma área escolhida, agrupados por nível. Tudo quebra linha, sem rolagem
-  horizontal, para nenhuma opção ficar escondida.
+  uma área escolhida, agrupados por nível. Cada linha de chips rola na horizontal
+  no celular e quebra linha a partir de md.
 -->
 <template>
   <div class="grid gap-4">
@@ -10,7 +10,7 @@
       <legend class="eyebrow mb-2 w-full p-0">
         {{ t('onboarding.study.areasTitle') }}
       </legend>
-      <div class="-mx-(--gutter) flex gap-2 overflow-x-auto px-(--gutter) py-1 [scrollbar-width:none] *:shrink-0 md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
+      <ChipScrollRow>
         <SelectableChip
           v-for="area in areas"
           :key="area.id"
@@ -21,7 +21,7 @@
         >
           {{ area.name }}
         </SelectableChip>
-      </div>
+      </ChipScrollRow>
     </fieldset>
 
     <fieldset
@@ -45,7 +45,7 @@
         <legend class="eyebrow mb-2 w-full p-0">
           {{ t(`courseLevels.${group.level}`) }}
         </legend>
-        <div class="-mx-(--gutter) flex gap-2 overflow-x-auto px-(--gutter) py-1 [scrollbar-width:none] *:shrink-0 md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
+        <ChipScrollRow>
           <SelectableChip
             v-for="course in group.courses"
             :key="course.id"
@@ -56,7 +56,7 @@
           >
             {{ displayName(course) }}
           </SelectableChip>
-        </div>
+        </ChipScrollRow>
       </fieldset>
     </template>
 
@@ -79,6 +79,7 @@ import {
   type KnowledgeArea,
 } from '../../../models/taxonomy'
 import { courseDisplayNames } from '../models/course-labels'
+import ChipScrollRow from './ChipScrollRow.vue'
 
 interface Props {
   areas: KnowledgeArea[]

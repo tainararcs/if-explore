@@ -7,7 +7,7 @@
     <legend class="sr-only">
       {{ t('onboarding.filters.legend') }}
     </legend>
-    <div class="-mx-(--gutter) flex gap-2 overflow-x-auto px-(--gutter) py-1 [scrollbar-width:none] *:shrink-0 md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
+    <ChipScrollRow>
       <SelectableChip
         size="small"
         :selected="active.kind === 'all'"
@@ -24,7 +24,7 @@
       >
         {{ genre.name }}
       </SelectableChip>
-    </div>
+    </ChipScrollRow>
   </fieldset>
 </template>
 
@@ -33,6 +33,7 @@ import { useI18n } from 'vue-i18n'
 import SelectableChip from '../../../components/SelectableChip.vue'
 import type { LiteraryGenre } from '../../../models/taxonomy'
 import { ALL_CANDIDATES, type CandidateFilter } from '../models/onboarding-draft'
+import ChipScrollRow from './ChipScrollRow.vue'
 
 interface Props {
   genres: LiteraryGenre[]

@@ -128,8 +128,8 @@ Sticky action bar: ●○○ Opcional · 0 de 3 livros · [Voltar | Finalizar]
   exist). Saved books (required and optional) are loaded with `getBooksByIds`;
   ids that left the collection are dropped and optional ids never repeat a
   required one.
-- Save only on "Me recomende" or "Pular", through `useReadingPreferences()`;
-  abandoning the flow must not overwrite existing preferences.
+- Save only on "Me recomende", through `useReadingPreferences()`; abandoning the
+  flow must not overwrite existing preferences.
 - `genreIds` are not picked directly: `inferGenreIds` derives them from the 3
   required titles only, most frequent first.
 - Preferences are complete with exactly 3 required seed books
@@ -147,15 +147,25 @@ src/features/onboarding/
 ├── models/
 │   ├── onboarding-draft.ts        (draft, filters, pure rules)
 │   └── course-labels.ts           (short course names for the chips)
-├── services/onboarding-service.ts   (candidates from the API)
+├── services/
+│   ├── onboarding-service.ts         (candidates from the API)
+│   └── chip-scroll-hint.ts           (once-per-browser scroll hint)
 └── components/
     ├── CandidateFilters.vue         (genre chips)
+    ├── ChipScrollRow.vue            (scrollable chip row + first-run hint)
     ├── StudyFilters.vue             (area and course chips)
     ├── BookWall.vue
     └── OnboardingActionBar.vue
 ```
 
 Shared pieces (`SelectableChip`, `BookCover`, icons) come from `src/components/`.
+
+On mobile, every chip row that overflows (`scrollWidth > clientWidth`) shows a
+one-time hint: a pointing-hand icon that slides left twice. It is dismissed on
+the first touch, scroll, or focus, or after 4 seconds, and never appears again
+in that browser (`if-explore:chip-scroll-hint` in `localStorage`). A flag in
+memory makes sure only one row claims it per page. With reduced motion the hand
+stays still.
 
 ## 6. Done when
 

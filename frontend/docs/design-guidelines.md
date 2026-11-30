@@ -243,6 +243,12 @@ font weight does not change, so selecting never changes the chip width or
 reflows the row. Labels stay on one line and truncate, with the full name in
 `title` when the visible label is abbreviated.
 
+A chip row that scrolls sideways on mobile shows a one-time hint when it first
+overflows: a round surface chip with a pointing hand that slides twice. It is
+decorative (`aria-hidden`), never blocks touch (`pointer-events: none`),
+disappears on the first interaction or after a few seconds, and shows once per
+browser. With `prefers-reduced-motion: reduce` the hand does not move.
+
 ### 7.3 Inputs and search
 
 The search field is a pill with a leading magnifier icon, a clear button when it
