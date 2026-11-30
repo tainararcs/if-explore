@@ -114,6 +114,20 @@
           @toggle-book="toggleSeedBook"
           @retry="loadGenreCandidates"
         />
+
+        <div
+          v-if="genreCandidatesStatus !== 'error'"
+          class="mt-6 flex justify-center"
+        >
+          <button
+            type="button"
+            class="button button--secondary"
+            :disabled="genreCandidatesStatus === 'loading'"
+            @click="refreshGenreCandidates"
+          >
+            {{ t('onboarding.books.more') }}
+          </button>
+        </div>
       </section>
 
       <section
@@ -152,6 +166,20 @@
           @toggle-book="toggleStudyBook"
           @retry="loadStudyCandidates"
         />
+
+        <div
+          v-if="studyCandidatesStatus !== 'error'"
+          class="mt-6 flex justify-center"
+        >
+          <button
+            type="button"
+            class="button button--secondary"
+            :disabled="studyCandidatesStatus === 'loading'"
+            @click="refreshStudyCandidates"
+          >
+            {{ t('onboarding.books.more') }}
+          </button>
+        </div>
       </section>
     </main>
 
@@ -246,6 +274,8 @@ const {
   load,
   loadGenreCandidates,
   loadStudyCandidates,
+  refreshGenreCandidates,
+  refreshStudyCandidates,
   selectFilter,
   toggleArea,
   toggleCourse,

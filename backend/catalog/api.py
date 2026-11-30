@@ -206,9 +206,12 @@ def get_candidates(
     course: list[str] = Query([], description="Cursos escolhidos; seus livros vêm primeiro dentro de cada área."),
     genre: list[str] = Query([], description="Gêneros literários escolhidos; vêm antes das áreas."),
     limit: int = Query(48, ge=1, le=MAX_PAGE_SIZE),
+    shuffleSeed: int | None = Query(None, ge=0, le=2**31 - 1,
+                                    description="Sorteia a ordem entre os melhores de cada grupo; a mesma semente "
+                                                "dá a mesma lista."),
 ) -> list[BookSummaryOut]:
     """Títulos para o visitante escolher no onboarding."""
-    return _summaries(recommendations.onboarding_candidates(area, course, limit, genre))
+    return _summaries(recommendations.onboarding_candidates(area, course, limit, genre, shuffleSeed))
 
 
 # ---- descoberta com IA

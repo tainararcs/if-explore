@@ -1,6 +1,7 @@
 import { isCancel } from 'axios'
 import { computed, onUnmounted, ref, watch, type Ref } from 'vue'
 import { useReadingPreferences } from '../../../composables/useReadingPreferences'
+import { createShuffleSeed } from '../../../lib/shuffle-seed'
 import type { Book } from '../../../models/book'
 import {
   OPTIONAL_STUDY_BOOKS,
@@ -72,17 +73,27 @@ export function useTasteOnboarding(step: Ref<OnboardingStep>) {
   })
 
   const activeFilter = ref<CandidateFilter>(ALL_CANDIDATES)
+  // Sem semente, o mural segue a ordem de relevância; "Ver outras sugestões"
+  // troca a semente e sorteia outro lote dentro dos melhores de cada grupo.
+  const genreSeed = ref<number | null>(null)
   const genreCandidates = ref(new Map<string, Book[]>())
   const genreCandidatesStatus = ref<LoadStatus>('loading')
 
   // O mural de curso ou área tem um único recorte: a mistura das áreas e cursos
-  // escolhidos. Os candidatos ficam guardados por escolha, para não repetir a
-  // requisição ao voltar para a etapa.
+  // escolhidos. Os candidatos ficam guardados por escolha e semente, para não
+  // repetir a requisição ao voltar para a etapa.
   const mixKey = computed(
     () => `${draft.value.areaIds.join(',')}|${draft.value.courseIds.join(',')}`,
   )
-  const studyCandidatesByMix = ref(new Map<string, Book[]>())
+  const studySeed = ref<number | null>(null)
+  const studyCandidatesByKey = ref(new Map<string, Book[]>())
   const studyCandidatesStatus = ref<LoadStatus>('loading')
+  const studyKey = computed(() => `${mixKey.value}@${studySeed.value ?? 'relevance'}`)
+
+  /** Chave do recorte do mural de gêneros, que também depende da semente. */
+  function genreKey(filter: CandidateFilter): string {
+    return `${filterKey(filter)}@${genreSeed.value ?? 'relevance'}`
+  }
 
   const isComplete = computed(() => canFinish(draft.value))
   const missingBooks = computed(() => REQUIRED_SEED_BOOKS - draft.value.seedBookIds.length)
@@ -96,7 +107,7 @@ export function useTasteOnboarding(step: Ref<OnboardingStep>) {
    * serem tocados.
    */
   const genreVisibleBooks = computed(() => {
-    const candidates = genreCandidates.value.get(filterKey(activeFilter.value)) ?? []
+    const candidates = genreCandidates.value.get(genreKey(activeFilter.value)) ?? []
     const candidateIds = new Set(candidates.map((book) => book.id))
     const kept = selectedBooks.value.filter(
       (book) => draft.value.seedBookIds.includes(book.id) && !candidateIds.has(book.id),
@@ -110,7 +121,7 @@ export function useTasteOnboarding(step: Ref<OnboardingStep>) {
    */
   const studyVisibleBooks = computed(() => {
     const requiredIds = new Set(draft.value.seedBookIds)
-    const candidates = (studyCandidatesByMix.value.get(mixKey.value) ?? [])
+    const candidates = (studyCandidatesByKey.value.get(studyKey.value) ?? [])
       .filter((book) => !requiredIds.has(book.id))
     const candidateIds = new Set(candidates.map((book) => book.id))
     const kept = selectedBooks.value.filter(
@@ -184,7 +195,7 @@ export function useTasteOnboarding(step: Ref<OnboardingStep>) {
 
   async function loadGenreCandidates(): Promise<void> {
     const filter = activeFilter.value
-    const key = filterKey(filter)
+    const key = genreKey(filter)
     if (genreCandidates.value.has(key)) {
       genreCandidatesStatus.value = 'ready'
       return
@@ -196,6 +207,8 @@ export function useTasteOnboarding(step: Ref<OnboardingStep>) {
       const loaded = await getOnboardingCandidates(
         genreInterestsFor(filter),
         genreController.signal,
+        CANDIDATE_LIMIT,
+        genreSeed.value ?? undefined,
       )
       genreCandidates.value = new Map(genreCandidates.value).set(key, loaded)
       genreCandidatesStatus.value = 'ready'
@@ -209,7 +222,7 @@ export function useTasteOnboarding(step: Ref<OnboardingStep>) {
   let studyController: AbortController | null = null
 
   async function loadStudyCandidates(): Promise<void> {
-    if (studyCandidatesByMix.value.has(mixKey.value)) {
+    if (studyCandidatesByKey.value.has(studyKey.value)) {
       studyCandidatesStatus.value = 'ready'
       return
     }
@@ -221,9 +234,10 @@ export function useTasteOnboarding(step: Ref<OnboardingStep>) {
         { genreIds: [], areaIds: draft.value.areaIds, courseIds: draft.value.courseIds },
         studyController.signal,
         STUDY_CANDIDATE_LIMIT,
+        studySeed.value ?? undefined,
       )
-      studyCandidatesByMix.value = new Map(studyCandidatesByMix.value).set(
-        mixKey.value,
+      studyCandidatesByKey.value = new Map(studyCandidatesByKey.value).set(
+        studyKey.value,
         loaded,
       )
       studyCandidatesStatus.value = 'ready'
@@ -234,14 +248,31 @@ export function useTasteOnboarding(step: Ref<OnboardingStep>) {
     }
   }
 
+  /** Sorteia outro lote no mural de gêneros, mantendo os títulos escolhidos. */
+  function refreshGenreCandidates(): void {
+    genreSeed.value = createShuffleSeed()
+    void loadGenreCandidates()
+  }
+
+  /** Sorteia outro lote no mural de curso ou área, mantendo os escolhidos. */
+  function refreshStudyCandidates(): void {
+    studySeed.value = createShuffleSeed()
+    void loadStudyCandidates()
+  }
+
   function selectFilter(filter: CandidateFilter): void {
     activeFilter.value = filter
   }
 
-  /** Esquece a mistura "Todos", que depende das áreas e dos cursos escolhidos. */
+  /** Esquece a mistura "Todos", de qualquer semente: ela depende das áreas e cursos. */
   function forgetMixedCandidates(): void {
+    const prefix = `${filterKey(ALL_CANDIDATES)}@`
     const next = new Map(genreCandidates.value)
-    next.delete(filterKey(ALL_CANDIDATES))
+    for (const key of next.keys()) {
+      if (key.startsWith(prefix)) {
+        next.delete(key)
+      }
+    }
     genreCandidates.value = next
   }
 
@@ -375,6 +406,8 @@ export function useTasteOnboarding(step: Ref<OnboardingStep>) {
     load,
     loadGenreCandidates,
     loadStudyCandidates,
+    refreshGenreCandidates,
+    refreshStudyCandidates,
     selectFilter,
     toggleArea,
     toggleCourse,

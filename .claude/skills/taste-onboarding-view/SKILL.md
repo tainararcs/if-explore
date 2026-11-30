@@ -50,6 +50,9 @@ focus it (it has `tabindex="-1"`), which also brings the page to the top.
     candidates; picked titles already in the filter stay in place.
   - When 3 are picked, the other cards become `aria-disabled` and dimmed.
   - Loading without titles shows cover skeletons; errors have a retry.
+  - "Ver outras sugestões" below the wall sends a new `shuffleSeed`: the API
+    sorts within the best of each group, the same seed keeps the same batch, and
+    the picked titles stay visible. The wall keeps 12 titles.
 - Sticky action bar: three dots and "Faltam N títulos" / "3 títulos escolhidos"
   (`aria-live`), and "Me recomende". The button stays enabled; tapping it before
   3 picks turns the hint red instead of saving.
@@ -71,7 +74,8 @@ focus it (it has `tabindex="-1"`), which also brings the page to the top.
   toggle the profile itself.
 - Wall of covers: same grid, up to 12 titles. Titles already picked as required
   are excluded, so the optional picks never duplicate them. The 3 optional picks
-  stay first when switching the selection.
+  stay first when switching the selection. "Ver outras sugestões" renews the
+  seed of this wall only.
   - Candidates come from `GET /api/recommendations/candidates` with `area` and
     `course`, no genre, and `limit=15` (3 extra for the excluded required titles).
   - One list per selection mix, cached; a new mix cancels the previous request.
@@ -118,7 +122,7 @@ Sticky action bar: ●○○ Opcional · 0 de 3 livros · [Voltar | Finalizar]
 - `useTasteOnboarding.ts` receives the current stage (`Ref<OnboardingStep>`) from
   the route and owns the draft (`areaIds`, `courseIds`, `seedBookIds`,
   `studyBookIds`), the active genre filter, the stored candidates of both walls,
-  and the final payload.
+  a shuffle seed per wall, and the final payload.
 - Pre-fill from saved preferences (returning visitor, or "Ajustar preferências"
   in the header menu, which opens `/onboarding?step=areas` when preferences
   exist). Saved books (required and optional) are loaded with `getBooksByIds`;

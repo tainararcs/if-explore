@@ -28,12 +28,15 @@ export interface CandidateInterests {
  * @param interests - Gêneros, áreas e cursos escolhidos.
  * @param signal - Cancela a requisição quando as escolhas mudam de novo.
  * @param limit - Quantos títulos pedir (o mural mostra `CANDIDATE_LIMIT`).
+ * @param shuffleSeed - Sorteia a ordem entre os melhores de cada grupo; a mesma
+ * semente dá a mesma lista.
  * @returns Candidatos já ordenados.
  */
 export async function getOnboardingCandidates(
   interests: CandidateInterests,
   signal?: AbortSignal,
   limit = CANDIDATE_LIMIT,
+  shuffleSeed?: number,
 ): Promise<Book[]> {
   const { data } = await http.get<unknown>('/recommendations/candidates', {
     params: {
@@ -41,6 +44,7 @@ export async function getOnboardingCandidates(
       area: interests.areaIds,
       course: interests.courseIds,
       limit,
+      shuffleSeed,
     },
     signal,
   })

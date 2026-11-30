@@ -283,8 +283,20 @@ def shelf_candidates(profile: Profile, exclude_ids: Sequence[str], limit: int) -
 
 
 # ---- onboarding
+def _picked(ids: Sequence[str], rng: random.Random | None, take: int) -> list[str]:
+    """Pega `take` ids da janela recebida.
+
+    Sem `rng`, mantém a ordem de relevância. Com ele, sorteia a ordem antes de
+    cortar, para cada semente mostrar outra combinação dentro dos melhores.
+    """
+    picked = list(ids)
+    if rng is not None:
+        rng.shuffle(picked)
+    return picked[:take]
+
+
 def onboarding_candidates(area_ids: Sequence[str], course_ids: Sequence[str], limit: int,
-                          genre_ids: Sequence[str] = ()) -> list[str]:
+                          genre_ids: Sequence[str] = (), shuffle_seed: int | None = None) -> list[str]:
     """Títulos para o visitante escolher no onboarding.
 
     O limite é dividido entre os gêneros escolhidos, as áreas escolhidas e as dos
@@ -292,24 +304,32 @@ def onboarding_candidates(area_ids: Sequence[str], course_ids: Sequence[str], li
     alternam, começando por um gênero, para que as áreas apareçam logo mesmo
     quando há mais grupos que títulos. Dentro de cada área, vêm primeiro os livros
     dos cursos marcados. Se sobrarem menos de 3, completa com os demais.
+
+    Args:
+        shuffle_seed: Sorteia a ordem entre os melhores de cada grupo, como nas
+            prateleiras da home. A mesma semente dá a mesma lista; sem ela, vale
+            a ordem de relevância.
     """
     genres = list(LiteraryGenre.objects.filter(slug__in=genre_ids).values_list("slug", flat=True))
     course_areas = Course.objects.filter(slug__in=course_ids).values_list("area_id", flat=True)
     areas = list(dict.fromkeys([*area_ids, *course_areas]))
+    rng = None if shuffle_seed is None else random.Random(shuffle_seed)
     ids: list[str] = []
     if genres or areas:
         per_group = math.ceil(limit / (len(genres) + len(areas)))
+        # Só a semente precisa de folga para sortear: sem ela, a fatia exata basta.
+        window = per_group if rng is None else min(SHUFFLE_WINDOW, per_group * 4)
         courses = Book.courses.through.objects.filter(book_id=OuterRef("pk"), course_id__in=course_ids)
         by_genre = [
-            list(recommendable().filter(genres=genre)
-                 .order_by(*_tie_breakers()).values_list("id", flat=True)[:per_group])
+            _picked(recommendable().filter(genres=genre)
+                    .order_by(*_tie_breakers()).values_list("id", flat=True)[:window], rng, per_group)
             for genre in genres
         ]
         by_area = [
-            list(recommendable().filter(area_id=area)
-                 .annotate(score=Case(When(Exists(courses), then=Value(1)), default=Value(0),
-                                      output_field=IntegerField()))
-                 .order_by("-score", *_tie_breakers()).values_list("id", flat=True)[:per_group])
+            _picked(recommendable().filter(area_id=area)
+                    .annotate(score=Case(When(Exists(courses), then=Value(1)), default=Value(0),
+                                         output_field=IntegerField()))
+                    .order_by("-score", *_tie_breakers()).values_list("id", flat=True)[:window], rng, per_group)
             for area in areas
         ]
         by_group = [group for pair in zip_longest(by_genre, by_area) for group in pair if group is not None]
@@ -317,5 +337,8 @@ def onboarding_candidates(area_ids: Sequence[str], course_ids: Sequence[str], li
         ids = ids[:limit]
     if len(ids) >= REQUIRED_SEED_BOOKS:
         return ids
+    remaining = max(0, limit - len(ids))
     rest = recommendable().exclude(id__in=ids).order_by(*_tie_breakers()).values_list("id", flat=True)
-    return ids + list(rest[:limit - len(ids)])
+    if rng is None:
+        return ids + list(rest[:remaining])
+    return ids + _picked(rest[:SHUFFLE_WINDOW], rng, remaining)
