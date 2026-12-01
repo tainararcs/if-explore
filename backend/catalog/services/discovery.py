@@ -47,6 +47,14 @@ SYNOPSIS_CHARS = 400
 HOOK_CHARS = 140
 MESSAGE_CHARS = 200
 EXPLANATION_CHARS = 700
+# Se o modelo falar do perfil em vez da história, o gancho é descartado e o card
+# usa um trecho da sinopse.
+PROFILE_HOOK_MARKERS = (
+    "você gostou", "voce gostou", "você gosta", "voce gosta", "vai gostar",
+    "seu perfil", "sua área", "sua area", "suas áreas", "suas areas",
+    "seu curso", "seu gênero", "seu genero", "sua leitura", "seu gosto",
+    "você estuda", "voce estuda", "você escolheu", "voce escolheu",
+)
 
 # Nome de cada prateleira no JSON enviado à IA.
 GROUP_KEYS: dict[ShelfKind, str] = {"yourGenres": "generos", "forYou": "curso_area", "fromYourBooks": "parecidos"}
@@ -232,7 +240,10 @@ def validate_answer(answer: object, groups: Mapping[ShelfKind, Sequence[str]]) -
         chosen = {pick.book_id for pick in picks.values()}
         if (kind is not None and kind not in picks and isinstance(book_id, str)
                 and book_id in groups.get(kind, ()) and book_id not in chosen):
-            picks[kind] = Pick(book_id, kind, clean_text(item.get("gancho"), HOOK_CHARS))
+            hook = clean_text(item.get("gancho"), HOOK_CHARS)
+            if hook and any(marker in hook.casefold() for marker in PROFILE_HOOK_MARKERS):
+                hook = None
+            picks[kind] = Pick(book_id, kind, hook)
     return clean_text(answer.get("mensagem"), MESSAGE_CHARS), [picks[k] for k in SHELF_KINDS if k in picks]
 
 

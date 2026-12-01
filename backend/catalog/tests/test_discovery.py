@@ -252,6 +252,14 @@ class PureRulesTests(SimpleTestCase):
         with self.assertRaises(gemini.GeminiInvalidResponseError):
             discovery.validate_answer({"recomendacoes": "nada"}, groups)
 
+    def test_generic_profile_hook_is_discarded(self) -> None:
+        groups = {"yourGenres": ["1"], "forYou": [], "fromYourBooks": []}
+        answer = {"mensagem": "Oi", "recomendacoes": [
+            {"grupo": "generos", "id": "1",
+             "gancho": "Como você gostou de romance, vai gostar deste livro."}]}
+        _, picks = discovery.validate_answer(answer, groups)
+        self.assertIsNone(picks[0].hook)
+
     def test_complete_gives_one_per_shelf_and_fills_empty_ones(self) -> None:
         groups = {"yourGenres": [], "forYou": ["3", "4", "6"], "fromYourBooks": ["5"]}
         picks = discovery.complete([discovery.Pick("5", "fromYourBooks", "ok")], groups)
