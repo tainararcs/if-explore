@@ -103,3 +103,47 @@ export function formatSubject(subject: string): string {
     .join('')
   return capitalize(sentence)
 }
+
+/**
+ * Escolhe um trecho curto da sinopse para uma chamada editorial, preferindo
+ * terminar em uma frase completa. Quando a primeira frase já é longa, corta em
+ * uma vírgula, ponto e vírgula ou espaço próximo do limite.
+ *
+ * @param synopsis - Sinopse como o catálogo grava.
+ * @param limit - Tamanho máximo do trecho, em caracteres.
+ * @returns O trecho para o card, ou string vazia quando não há sinopse.
+ */
+export function synopsisHook(synopsis: string, limit = 130): string {
+  const text = synopsis.replace(/\s+/g, ' ').trim()
+  if (!text) {
+    return ''
+  }
+  if (text.length <= limit) {
+    return text
+  }
+
+  const sentences = text.match(/[^.!?]+[.!?]+/g) ?? []
+  let excerpt = ''
+  for (const sentence of sentences) {
+    const next = `${excerpt}${sentence}`.trim()
+    if (next.length > limit) {
+      break
+    }
+    excerpt = next
+  }
+  if (excerpt) {
+    return excerpt
+  }
+
+  const cut = text.slice(0, limit)
+  const boundary = Math.max(
+    cut.lastIndexOf('. '),
+    cut.lastIndexOf('! '),
+    cut.lastIndexOf('? '),
+    cut.lastIndexOf('; '),
+    cut.lastIndexOf(', '),
+    cut.lastIndexOf(' '),
+  )
+  const end = boundary > 0 ? boundary : cut.length
+  return `${cut.slice(0, end).trim().replace(/[,;:.]+$/, '')}…`
+}

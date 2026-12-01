@@ -386,6 +386,41 @@ area.
   Requests that the visitor can supersede (search, onboarding candidates) are
   canceled when a newer one starts, so a late response never replaces a newer one.
 
+### 7.10 Editorial suggestion card (`AiSuggestionCard.vue`)
+
+The three AI suggestions on the home use a dark editorial card, even when the
+rest of the page is in the light theme. The dark band is scoped to
+`AiSuggestionShelf.vue`, which redefines the semantic tokens locally:
+background `#171D18`, card `#202720`, border `#455347`, mint `#79CDA4`, text
+`#F3F0E7`, secondary text `#C2C9BF`, and dark text over the CTA `#102219`.
+
+- Shelf layout: below 1200px the cards are a horizontal carousel with
+  scroll snapping (`w-[min(92%,23rem)]`, bleeding to the shelf edges), one dot
+  per card below the track, like the home shelves; from 1200px they sit three
+  in one row, with no horizontal scroll and no dots.
+- Card on mobile: vertical, padding `--space-3`, gap `--space-3`, radius
+  `--radius-md`, 1px border, stretched to the tallest card. Order: category,
+  cover, title, author/year/status, narrative hook.
+- Card from 1200px: horizontal, 112px cover on the left, text on the right,
+  padding and column gap `--space-4`, with the footer (availability + CTA) at
+  the bottom.
+- Cover: `object-fit: contain` (the whole catalog image, never cropped). On
+  mobile it takes 76% of the card width (max 240px), with the same "Explorar"
+  badge used by the shelf cards; the generated cover text is slightly smaller.
+  From 1200px it is the 112px thumbnail and has no badge. There is no favorites
+  feature.
+- Text: mint uppercase caption for up to two genres (area as fallback), wrapping
+  instead of truncating; serif title at `--text-body` on mobile and `--text-h3`
+  from 1200px; author/year plus the availability badge on mobile; and a short
+  narrative hook in serif with a small mint sparkle. The AI writes the hook from
+  the synopsis in the same recommendation call; when it did not provide one, the
+  card uses a short excerpt of the catalog synopsis. It never uses the AI's
+  generic "you liked X" reason.
+- CTA: none on mobile — the "Explorar" badge and the whole card link carry the
+  action. From 1200px, the footer has the availability badge and the "Ver livro"
+  text link. The title link stretches over the whole card, so the CTA is a visual
+  cue, not a separate control. Focus outlines the whole card.
+
 ## 8. Accessibility
 
 - One `<h1>` per view; logical heading order; landmarks (`header`, `main`,

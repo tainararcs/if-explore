@@ -1,6 +1,6 @@
 ---
 name: home-view
-description: Implement or change the IF Explore homepage (route `/home`, HomeView.vue) — personalized recommendation shelves built from saved reading preferences, with an AI shelf at the top that the visitor requests with one button (books plus the reason for each). Shelves and AI suggestions come from the project API (`backend/`). Search lives in the catalog (`catalog-view` skill).
+description: Implement or change the IF Explore homepage (route `/home`, HomeView.vue) — personalized recommendation shelves built from saved reading preferences, with an AI shelf at the top that the visitor requests with one button (books plus a narrative hook for each). Shelves and AI suggestions come from the project API (`backend/`). Search lives in the catalog (`catalog-view` skill).
 ---
 
 # Home view
@@ -13,7 +13,8 @@ reuse them, never duplicate them.
 ## 1. Goal
 
 Simple, intuitive discovery: browse personalized shelves, Play Books/Netflix
-style, and ask the AI for a few more picks with the reason for each. Book cards open the book page (`/books/:id`).
+style, and ask the AI for a few more picks presented as editorial cards. Every
+book card opens the book page (`/books/:id`).
 
 ## 2. Access
 
@@ -27,7 +28,7 @@ AppHeader (sticky): [BrandMark] IF Explore   [Para você] [Catálogo completo]  
 Greeting eyebrow + serif h1: "Suas recomendações"
 Short line: "Com base em <área 1>, <área 2> e nos títulos que você escolheu."
 Area filter chips (horizontal scroll at base): Todas · <selected areas>
-AI shelf: "Sugestões da IA"                  (button first; then books with reasons)
+AI shelf: "Sugestões da IA"                  (button first; then editorial book cards)
 Shelf: "Dos seus gêneros"                    (chosen literary genres, interleaved)
 Shelf: "Escolhidos para você"                (course and area)
 Shelf: "Parecidos com os que você escolheu"  (similar titles to the chosen books — up to 3 by genre and up to 3 by course/area — interleaved)
@@ -74,18 +75,24 @@ Shelf: "Parecidos com os que você escolheu"  (similar titles to the chosen book
 - The button posts the saved preferences to `POST /api/recommendations/ai`
   (`ai-suggestions-service.ts`) with `excludeIds`: the books already suggested in
   the session and the ones in "Escolhidos para você" (at most 60). The answer is
-  exactly 3 books, one from each shelf in the shelf order (`kind`), each with
-  the AI's reason (a book the API added to complete the 3 comes without one).
-  They are shown as `AiSuggestionCard` (on phones stacked: shelf label, cover,
-  then the text at full width; from 900px the cover goes left) with a short label of the shelf it
-  came from that fits one line — "Seus gêneros", "Curso e área", "Parecidos" —, title
-  link, authors, area and year, availability, reason, call number with copy). Cards scroll
-  horizontally below 900px and form a 3-column grid from there.
+  exactly 3 books, one from each shelf in the shelf order (`kind`).
+  They are shown as `AiSuggestionCard`. On mobile the dark card is vertical:
+  category, a 76%-wide 2:3 cover (catalog image shown whole) with the same
+  "Explorar" badge as the shelf cards, a smaller serif title, author/year plus the
+  availability badge, and a short narrative hook in serif with a small mint
+  sparkle. There is no "Ver livro" button on mobile. From 1200px the card is
+  horizontal: a 112px cover on the left and the text on the right, with the
+  footer aligning the availability badge and the "Ver livro" text link. The AI
+  writes the hook from the synopsis in the same recommendation call; when it did
+  not provide one, the card uses a short excerpt of the catalog synopsis. The
+  generic "you liked X" reason is not shown. The title link covers the whole
+  card. Below 1200px the cards scroll horizontally (snap), with one dot per card
+  and equal heights; from 1200px the three cards sit in one row.
 - Then the button becomes "Outras sugestões". `source: "rules"` (AI down) does
   not add a shelf, because it would repeat the rule-based shelves: show a short
   notice instead. Empty answer and 429 also become short notices.
 - The shelf is kept in `sessionStorage` (`ai-suggestions-storage.ts`, ids and
-  reasons, keyed by the profile): coming back to the home reloads the books (1
+  hooks, keyed by the profile): coming back to the home reloads the books (1
   request) without a new Gemini call. Changing preferences discards it.
 - The area filter chips also narrow the AI shelf.
 

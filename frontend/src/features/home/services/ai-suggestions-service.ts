@@ -33,20 +33,20 @@ function parseItem(value: unknown, path: string): AiSuggestion {
   return {
     book: parseBook(data.book, `${path}.book`),
     kind,
-    reason: parseNullableString(data.reason, `${path}.reason`),
+    hook: parseNullableString(data.hook, `${path}.hook`),
   }
 }
 
 /**
  * Pede à API três livros do acervo escolhidos pela IA para o perfil, um de cada
- * prateleira da home, com o motivo de cada um. Vai para a IA só o perfil anônimo (nomes de áreas, cursos
- * e gêneros e os títulos escolhidos); se ela falhar, a API responde com a seleção
- * por regras (`source: 'rules'`).
+ * prateleira da home, com um gancho narrativo de cada um. Vai para a IA só o perfil
+ * anônimo (nomes de áreas, cursos e gêneros e os títulos escolhidos); se ela falhar,
+ * a API responde com a seleção por regras (`source: 'rules'`).
  *
  * @param profile - Preferências salvas do visitante.
  * @param excludeIds - Livros que não devem voltar (já mostrados na home ou sugeridos).
  * @param signal - Cancela a requisição quando a tela é fechada.
- * @returns Origem, mensagem e três livros com o motivo de cada um (menos só quando
+ * @returns Origem, mensagem e três livros com o gancho de cada um (menos só quando
  * o acervo não tem candidatos suficientes).
  * @throws RateLimitedError quando a API recusa por excesso de pedidos.
  * @throws ApiContractError quando a resposta sai do contrato.

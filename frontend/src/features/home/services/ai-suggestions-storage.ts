@@ -3,11 +3,11 @@ import { isShelfKind, type ShelfKind } from '../models/recommendation'
 
 const STORAGE_KEY = 'if-explore:home-ai-suggestions'
 
-/** Sugestão guardada: só o id do livro, a prateleira e o motivo; o livro é recarregado da API. */
+/** Sugestão guardada: só o id do livro, a prateleira e o gancho; o livro é recarregado da API. */
 export interface StoredPick {
   id: string
   kind: ShelfKind
-  reason: string | null
+  hook: string | null
 }
 
 /** Última prateleira da IA na sessão e os livros que ela já mostrou. */
@@ -39,7 +39,7 @@ function isPick(value: unknown): value is StoredPick {
     typeof record.id === 'string' &&
     typeof record.kind === 'string' &&
     isShelfKind(record.kind) &&
-    (record.reason === null || typeof record.reason === 'string')
+    (record.hook === null || typeof record.hook === 'string')
   )
 }
 

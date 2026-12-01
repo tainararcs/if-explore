@@ -12,12 +12,12 @@ export type AiSuggestionSource = 'ai' | 'rules'
 
 /**
  * Livro sugerido, a prateleira da home de onde ele veio (a IA escolhe um de cada)
- * e, quando a IA o escolheu, o motivo.
+ * e, quando a IA o escolheu, o gancho narrativo da sinopse.
  */
 export interface AiSuggestion {
   book: Book
   kind: ShelfKind
-  reason: string | null
+  hook: string | null
 }
 
 /** Resposta de `POST /api/recommendations/ai`. */

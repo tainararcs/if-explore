@@ -65,10 +65,10 @@ class DiscoveryApiTests(GeminiTestCase):
     def kinds(self, result: Any) -> list[str]:
         return [item["kind"] for item in result["items"]]
 
-    def test_ai_picks_one_per_shelf_with_reasons(self) -> None:
+    def test_ai_picks_one_per_shelf_with_hooks(self) -> None:
         fake = self.use(FakeGemini({"mensagem": "  Boas   leituras!  ", "recomendacoes": [
-            {"grupo": "curso_area", "id": PYTHON_BOOK, "motivo": "Você estuda Sistemas para Internet."},
-            {"grupo": "generos", "id": TCC, "motivo": "Você gosta de romance."},
+            {"grupo": "curso_area", "id": PYTHON_BOOK, "gancho": "Um guia prático para começar a programar."},
+            {"grupo": "generos", "id": TCC, "gancho": "Uma história de encontros e escolhas."},
         ]}))
         result = self.discover()
         self.assertEqual(result["source"], "ai")
@@ -76,23 +76,23 @@ class DiscoveryApiTests(GeminiTestCase):
         # na ordem das prateleiras; sem candidatos de "parecidos", a vaga vai a outro livro
         self.assertEqual(self.ids(result)[:2], [TCC, PYTHON_BOOK])
         self.assertEqual(self.kinds(result)[:2], ["yourGenres", "forYou"])
-        self.assertEqual(result["items"][0]["reason"], "Você gosta de romance.")
+        self.assertEqual(result["items"][0]["hook"], "Uma história de encontros e escolhas.")
         self.assertEqual(len(result["items"]), discovery.PICKS)
-        self.assertIsNone(result["items"][2]["reason"])
+        self.assertIsNone(result["items"][2]["hook"])
         self.assertIn("callNumber", result["items"][0]["book"])
         self.assertEqual(len(fake.prompts), 1)
 
     def test_pick_from_the_wrong_group_or_outside_is_dropped(self) -> None:
         self.use(FakeGemini({"mensagem": "", "recomendacoes": [
-            {"grupo": "generos", "id": PYTHON_BOOK, "motivo": "grupo errado"},
-            {"grupo": "curso_area", "id": "999999", "motivo": "inventado"},
-            {"grupo": "curso_area", "id": PYTHON_BOOK, "motivo": "ok"},
-            {"grupo": "curso_area", "id": DJANGO_BOOK, "motivo": "segundo do mesmo grupo"},
+            {"grupo": "generos", "id": PYTHON_BOOK, "gancho": "grupo errado"},
+            {"grupo": "curso_area", "id": "999999", "gancho": "inventado"},
+            {"grupo": "curso_area", "id": PYTHON_BOOK, "gancho": "ok"},
+            {"grupo": "curso_area", "id": DJANGO_BOOK, "gancho": "segundo do mesmo grupo"},
         ]}))
         result = self.discover()
         ids = self.ids(result)
-        self.assertEqual((ids[0], result["items"][0]["reason"]), (TCC, None))  # completado pelas regras
-        self.assertEqual((ids[1], result["items"][1]["reason"]), (PYTHON_BOOK, "ok"))
+        self.assertEqual((ids[0], result["items"][0]["hook"]), (TCC, None))  # completado pelas regras
+        self.assertEqual((ids[1], result["items"][1]["hook"]), (PYTHON_BOOK, "ok"))
         self.assertEqual((len(ids), len(set(ids))), (discovery.PICKS, discovery.PICKS))
         self.assertNotIn("999999", ids)
         self.assertNotIn(DJANGO_BOOK, ids)  # o título escolhido no perfil nunca volta
@@ -100,7 +100,7 @@ class DiscoveryApiTests(GeminiTestCase):
     def test_failures_fall_back_to_rules(self) -> None:
         for failure in (gemini.GeminiUnavailableError("timeout"), gemini.GeminiQuotaError("429"),
                         gemini.GeminiBlockedError("SAFETY"), {"sem": "formato"},
-                        {"mensagem": "x", "recomendacoes": [{"grupo": "generos", "id": "999999", "motivo": "fora"}]}):
+                        {"mensagem": "x", "recomendacoes": [{"grupo": "generos", "id": "999999", "gancho": "fora"}]}):
             with self.subTest(failure=failure):
                 self.use(FakeGemini(failure))
                 result = self.discover()
@@ -109,7 +109,7 @@ class DiscoveryApiTests(GeminiTestCase):
                 # o primeiro de cada prateleira, completado até 3
                 self.assertEqual(self.ids(result)[0], TCC)
                 self.assertEqual(len(result["items"]), discovery.PICKS)
-                self.assertTrue(all(item["reason"] is None for item in result["items"]))
+                self.assertTrue(all(item["hook"] is None for item in result["items"]))
 
     def test_without_key_gemini_is_not_called(self) -> None:
         fake = self.use(FakeGemini(enabled=False))
@@ -125,7 +125,7 @@ class DiscoveryApiTests(GeminiTestCase):
 
     def test_prompt_has_the_anonymous_profile_and_candidates_by_shelf(self) -> None:
         fake = self.use(FakeGemini({"mensagem": "", "recomendacoes": [
-            {"grupo": "curso_area", "id": PYTHON_BOOK, "motivo": "ok"}]}))
+            {"grupo": "curso_area", "id": PYTHON_BOOK, "gancho": "ok"}]}))
         self.discover()
         prompt = json.loads(fake.prompts[0])
         profile = prompt["perfil"]
@@ -154,7 +154,10 @@ class DiscoveryApiTests(GeminiTestCase):
         array = properties["recomendacoes"]
         self.assertEqual((array["minItems"], array["maxItems"]), (2, 2))
         self.assertEqual(array["items"]["properties"]["grupo"]["enum"], ["generos", "curso_area"])
+        self.assertIn("gancho", array["items"]["properties"])
+        self.assertNotIn("motivo", array["items"]["properties"])
         self.assertIn("exatamente um livro de cada grupo", discovery.DISCOVERY_SYSTEM)
+        self.assertIn("não mencione áreas", discovery.DISCOVERY_SYSTEM)
 
     def test_more_suggestions_exclude_the_ones_already_shown(self) -> None:
         fake = self.use(FakeGemini(enabled=False))
@@ -166,7 +169,7 @@ class DiscoveryApiTests(GeminiTestCase):
 
     def test_excluded_ids_never_reach_gemini(self) -> None:
         fake = self.use(FakeGemini({"mensagem": "", "recomendacoes": [
-            {"grupo": "curso_area", "id": PYTHON_BOOK, "motivo": "de novo"}]}))
+            {"grupo": "curso_area", "id": PYTHON_BOOK, "gancho": "de novo"}]}))
         result = self.discover(excludeIds=[PYTHON_BOOK])
         groups = json.loads(fake.prompts[0])["grupos"]
         self.assertNotIn(PYTHON_BOOK, [book["id"] for group in groups.values() for book in group])
@@ -238,16 +241,24 @@ class PureRulesTests(SimpleTestCase):
     def test_validate_answer(self) -> None:
         groups = {"yourGenres": ["1", "2"], "forYou": ["3", "4"], "fromYourBooks": ["5"]}
         answer = {"mensagem": "  Oi  ", "recomendacoes": [
-            {"grupo": "parecidos", "id": "5", "motivo": " a  b "}, {"grupo": "generos", "id": "3", "motivo": "grupo errado"},
+            {"grupo": "parecidos", "id": "5", "gancho": " a  b "}, {"grupo": "generos", "id": "3", "gancho": "grupo errado"},
             "lixo", {"grupo": "nenhum", "id": "1"}, {"grupo": "generos", "id": "2"},
-            {"grupo": "generos", "id": "1", "motivo": "segundo do grupo"}]}
+            {"grupo": "generos", "id": "1", "gancho": "segundo do grupo"}]}
         message, picks = discovery.validate_answer(answer, groups)
         self.assertEqual(message, "Oi")
         # na ordem das prateleiras; "curso_area" não veio
-        self.assertEqual([(pick.kind, pick.book_id, pick.reason) for pick in picks],
+        self.assertEqual([(pick.kind, pick.book_id, pick.hook) for pick in picks],
                          [("yourGenres", "2", None), ("fromYourBooks", "5", "a b")])
         with self.assertRaises(gemini.GeminiInvalidResponseError):
             discovery.validate_answer({"recomendacoes": "nada"}, groups)
+
+    def test_generic_profile_hook_is_discarded(self) -> None:
+        groups = {"yourGenres": ["1"], "forYou": [], "fromYourBooks": []}
+        answer = {"mensagem": "Oi", "recomendacoes": [
+            {"grupo": "generos", "id": "1",
+             "gancho": "Como você gostou de romance, vai gostar deste livro."}]}
+        _, picks = discovery.validate_answer(answer, groups)
+        self.assertIsNone(picks[0].hook)
 
     def test_complete_gives_one_per_shelf_and_fills_empty_ones(self) -> None:
         groups = {"yourGenres": [], "forYou": ["3", "4", "6"], "fromYourBooks": ["5"]}
