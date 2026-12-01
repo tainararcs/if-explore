@@ -1,9 +1,9 @@
 <!--
   Prateleira especial da IA, em destaque no topo da home. Antes do pedido mostra o
-  convite e o botão; depois, três cards editoriais com a chamada narrativa de cada
-  livro: carrossel no celular e três em linha a partir de 1200px. A faixa usa uma
-  paleta escura própria, definida em `ai-shelf`, para manter a leitura confortável
-  nos dois temas.
+  convite e o botão; depois, três cards editoriais com o motivo curto da escolha:
+  carrossel no celular e três em linha a partir de 1200px. A faixa usa uma paleta
+  escura própria, definida em `ai-shelf`, para manter a leitura confortável nos
+  dois temas.
 -->
 <template>
   <section
@@ -79,7 +79,7 @@
         <span
           v-for="item in 3"
           :key="item"
-          class="skeleton h-[30rem] w-[min(88%,21rem)] shrink-0 rounded-md lg:h-64 lg:w-auto"
+          class="skeleton h-[30rem] w-[min(88%,21rem)] shrink-0 rounded-md lg:h-[42rem] lg:w-auto"
         />
       </div>
     </div>
@@ -231,6 +231,11 @@ const { t } = useI18n()
     padding: 0;
     scroll-padding-inline: 0;
     scroll-snap-type: none;
+  }
+
+  /* Os cards da linha esticam juntos, mesmo quando um motivo é mais longo. */
+  .ai-list > li {
+    display: flex;
   }
 }
 </style>

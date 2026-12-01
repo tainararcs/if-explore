@@ -397,22 +397,21 @@ background `#171D18`, card `#202720`, border `#455347`, mint `#79CDA4`, text
 - Shelf layout: below 1200px the cards are a horizontal carousel with
   scroll snapping (`w-[min(88%,21rem)]`, bleeding to the shelf edges); from
   1200px they sit three in one row, with no horizontal scroll.
-- Card: one column on mobile, padding `--space-4`, radius `--radius-md`, 1px
-  border. From 1200px: two columns, cover ~40% on the left and the text column
-  on the right, with the cover vertically centered and the CTA at the bottom.
+- Card: always one column (cover above, text below), padding `--space-4`,
+  radius `--radius-md`, 1px border. From 1200px the cards stretch to the same
+  height, with the CTA at the bottom.
 - Cover: 2:3 with `object-fit: contain` (the whole catalog image, never
   cropped), availability badge on the top-left. There is no favorites feature,
   so the card has no bookmark control.
-- Text: mint uppercase caption for genres (area as fallback), serif title at
-  `--text-h2` on mobile and `--text-h3` in the compact desktop card, author and
-  year in one muted line, a 1px divider, and a three-line synopsis excerpt in
-  serif with a small mint sparkle. When the synopsis is missing, the AI reason is
-  the fallback.
-- CTA: pill in `--color-primary` with `--color-on-primary` text and a trailing
-  arrow, "Descobrir essa história". It fills the text column on mobile and is
-  compact on desktop. The title link stretches over the whole card, so the CTA
-  is a visual cue, not a separate control. Hover changes the border and the CTA
-  background; focus outlines the whole card.
+- Text: mint uppercase caption for up to two genres (area as fallback), wrapping
+  instead of truncating; serif title at `--text-h2`; author and year in one muted
+  line; a 1px divider; and the AI's short reason (up to two sentences) in serif
+  with a small mint sparkle. The reason is shown in full, without a line clamp;
+  when the AI did not provide one, the block is omitted.
+- CTA: a text link in `--color-primary` with a trailing arrow, "Descobrir essa
+  história". It takes only the width of its text and underlines on hover. The
+  title link stretches over the whole card, so the CTA is a visual cue, not a
+  separate control. Focus outlines the whole card.
 
 ## 8. Accessibility
 

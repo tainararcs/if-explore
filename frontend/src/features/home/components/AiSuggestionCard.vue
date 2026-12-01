@@ -1,8 +1,8 @@
 <!--
-  Card editorial de uma sugestão da IA: capa, categoria, título, autoria e uma
-  chamada curta da sinopse. No celular fica em coluna; a partir de 1200px, com os
-  três cards em uma linha, a capa vai para a esquerda. O título cobre o card
-  inteiro como área de clique.
+  Card editorial de uma sugestão da IA: capa, categoria, título, autoria e o
+  motivo curto da escolha. A composição é sempre em coluna; no celular os cards
+  rolam no carrossel e, a partir de 1200px, ficam três em uma linha. O título
+  cobre o card inteiro como área de clique.
 -->
 <template>
   <article class="rec-card">
@@ -115,15 +115,9 @@ const meta = computed(() => {
   return parts.join(' · ')
 })
 
-// A chamada vem da sinopse do acervo. Sem sinopse, o motivo da IA ainda é um
-// texto real sobre o livro e evita um card sem o bloco editorial.
-const hook = computed(() => {
-  const synopsis = props.item.book.synopsis?.trim()
-  if (synopsis) {
-    return synopsis
-  }
-  return props.item.reason?.trim() || null
-})
+// O texto do card é o motivo curto devolvido pela IA: até duas frases, pensado
+// para caber inteiro. Sem motivo (seleção por regras), o bloco editorial sai.
+const hook = computed(() => props.item.reason?.trim() || null)
 </script>
 
 <style scoped>
@@ -161,15 +155,12 @@ const hook = computed(() => {
 
 .rec-card__category {
   margin: 0;
-  overflow: hidden;
   color: var(--color-primary);
   font-size: var(--text-caption);
   font-weight: 600;
   letter-spacing: 0.12em;
   line-height: 1.4;
-  text-overflow: ellipsis;
   text-transform: uppercase;
-  white-space: nowrap;
 }
 
 .rec-card__title {
@@ -227,83 +218,38 @@ const hook = computed(() => {
 }
 
 .rec-card__hook {
-  display: -webkit-box;
   min-width: 0;
   margin: 0;
-  overflow: hidden;
   color: var(--color-text);
   font-family: var(--font-display);
   font-size: var(--text-body);
   line-height: 1.55;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
 }
 
 .rec-card__actions {
   margin-top: auto;
-  padding-top: var(--space-5);
+  padding-top: var(--space-4);
 }
 
 .rec-card__cta {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
   gap: var(--space-2);
-  min-height: 48px;
-  padding: 0 var(--space-5);
-  border-radius: var(--radius-pill);
-  background: var(--color-primary);
-  color: var(--color-on-primary);
+  color: var(--color-primary);
   font-size: var(--text-small);
   font-weight: 600;
-  line-height: 1;
+  line-height: 1.4;
+  text-underline-offset: 0.2em;
 }
 
 .rec-card__arrow {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
 }
 
 @media (min-width: 1200px) {
   .rec-card {
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-    align-items: center;
-    gap: var(--space-4);
-    min-height: 18rem;
     height: 100%;
-  }
-
-  .rec-card__title {
-    font-size: var(--text-h3);
-  }
-
-  .rec-card__meta {
-    margin-top: var(--space-1);
-    font-size: var(--text-caption);
-  }
-
-  .rec-card__divider {
-    margin: var(--space-2) 0;
-  }
-
-  .rec-card__hook {
-    font-size: var(--text-small);
-  }
-
-  .rec-card__actions {
-    padding-top: var(--space-3);
-  }
-
-  .rec-card__cta {
-    gap: var(--space-1);
-    min-height: 44px;
-    padding: 0 var(--space-2);
-    font-size: var(--text-caption);
-  }
-
-  .rec-card__arrow {
-    width: 16px;
-    height: 16px;
   }
 }
 
@@ -325,7 +271,8 @@ const hook = computed(() => {
   }
 
   .rec-card:hover .rec-card__cta {
-    background: var(--color-primary-hover);
+    color: var(--color-primary-hover);
+    text-decoration: underline;
   }
 }
 
@@ -339,9 +286,7 @@ const hook = computed(() => {
   }
 
   .rec-card__cta {
-    transition:
-      background-color var(--duration-fast) var(--ease-standard),
-      transform var(--duration-fast) var(--ease-standard);
+    transition: color var(--duration-fast) var(--ease-standard);
   }
 
   .rec-card__arrow {
@@ -359,7 +304,7 @@ const hook = computed(() => {
   }
 
   .rec-card:active .rec-card__cta {
-    transform: scale(0.98);
+    color: var(--color-primary-hover);
   }
 }
 </style>
