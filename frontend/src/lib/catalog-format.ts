@@ -113,7 +113,7 @@ export function formatSubject(subject: string): string {
  * @param limit - Tamanho máximo do trecho, em caracteres.
  * @returns O trecho para o card, ou string vazia quando não há sinopse.
  */
-export function synopsisHook(synopsis: string, limit = 150): string {
+export function synopsisHook(synopsis: string, limit = 130): string {
   const text = synopsis.replace(/\s+/g, ' ').trim()
   if (!text) {
     return ''

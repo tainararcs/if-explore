@@ -89,7 +89,7 @@ Pure where possible; the database is only touched to pick and load candidates.
 5. **Validation** (`validate_answer`, pure, tested without the database): keep
    the first valid pick of each group (id among that group's candidates, not
    chosen yet), in the shelf order;
-   hooks and message trimmed, whitespace collapsed, cut to 180/200 chars, empty
+   hooks and message trimmed, whitespace collapsed, cut to 140/200 chars, empty
    → `null`; anything malformed → `GeminiError` path. No valid item →
    fallback. `complete` fills each group the AI missed with its first candidate,
    without hook, and gives the slot of an empty group (no genres chosen, for

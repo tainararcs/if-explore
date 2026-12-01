@@ -126,9 +126,9 @@ const hook = computed(
   position: relative;
   display: grid;
   grid-template-columns: 96px minmax(0, 1fr);
-  gap: var(--space-4);
+  gap: var(--space-3);
   width: 100%;
-  padding: var(--space-4);
+  padding: var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface);
@@ -248,6 +248,8 @@ const hook = computed(
 @media (min-width: 1200px) {
   .rec-card {
     grid-template-columns: 112px minmax(0, 1fr);
+    gap: var(--space-4);
+    padding: var(--space-4);
     height: 100%;
   }
 }
