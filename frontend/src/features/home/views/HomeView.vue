@@ -58,6 +58,7 @@
         :notice="aiNotice"
         :is-loading-more="aiLoadingMore"
         :area-names="areaNames"
+        :genre-names="genreNames"
         @request="requestSuggestions"
       />
 
@@ -146,7 +147,7 @@ import AppFooter from '../../../components/AppFooter.vue'
 import AppHeader from '../../../components/AppHeader.vue'
 import BookShelf from '../../../components/BookShelf.vue'
 import SelectableChip from '../../../components/SelectableChip.vue'
-import { getKnowledgeAreas } from '../../../services/catalog-service'
+import { getKnowledgeAreas, getLiteraryGenres } from '../../../services/catalog-service'
 import AiSuggestionShelf from '../components/AiSuggestionShelf.vue'
 import { useAiSuggestions } from '../composables/useAiSuggestions'
 import { useHomeRecommendations } from '../composables/useHomeRecommendations'
@@ -170,13 +171,17 @@ const {
   request: requestSuggestions,
 } = useAiSuggestions(forYouIds)
 
-// Nomes de todas as áreas, para os cards da IA (que podem sugerir fora das escolhidas).
+// Nomes de todas as áreas e gêneros, para os cards da IA (que podem sugerir fora
+// das escolhas do visitante).
 const areaNames = ref(new Map<string, string>())
+const genreNames = ref(new Map<string, string>())
 onMounted(async () => {
-  try {
-    areaNames.value = new Map((await getKnowledgeAreas()).map((area) => [area.id, area.name]))
-  } catch {
-    // Sem os nomes, os cards só não mostram a área.
+  const [areas, genres] = await Promise.allSettled([getKnowledgeAreas(), getLiteraryGenres()])
+  if (areas.status === 'fulfilled') {
+    areaNames.value = new Map(areas.value.map((area) => [area.id, area.name]))
+  }
+  if (genres.status === 'fulfilled') {
+    genreNames.value = new Map(genres.value.map((genre) => [genre.id, genre.name]))
   }
 })
 

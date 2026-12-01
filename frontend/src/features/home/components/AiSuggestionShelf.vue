@@ -1,11 +1,12 @@
 <!--
   Prateleira especial da IA, em destaque no topo da home. Antes do pedido mostra o
-  convite e o botão; depois, três livros com o motivo de cada escolha. No
-  celular os cards rolam na horizontal; a partir de 900px ficam em grade.
+  convite e o botão; depois, três cards editoriais, um por linha, com a chamada
+  narrativa de cada livro. A faixa usa uma paleta escura própria, definida em
+  `ai-shelf`, para manter a leitura confortável nos dois temas.
 -->
 <template>
   <section
-    class="rounded-lg border border-border bg-surface p-4 sm:p-6"
+    class="ai-shelf rounded-lg p-4 sm:p-6"
     aria-labelledby="ai-shelf-title"
   >
     <div class="flex flex-wrap items-start justify-between gap-3">
@@ -71,13 +72,13 @@
         {{ t('home.ai.loading') }}
       </p>
       <div
-        class="flex gap-4 overflow-hidden md:grid md:grid-cols-3"
+        class="mt-6 grid gap-5"
         aria-hidden="true"
       >
         <span
           v-for="item in 3"
           :key="item"
-          class="skeleton h-44 w-[min(85%,22rem)] shrink-0 rounded-md md:w-auto"
+          class="skeleton mx-auto h-96 w-full max-w-[52rem] rounded-lg"
         />
       </div>
     </div>
@@ -102,18 +103,17 @@
     <template v-else>
       <ul
         v-if="items.length > 0"
-        class="ai-list m-0 mt-4 flex list-none gap-4 overflow-x-auto p-0 md:grid md:grid-cols-3 md:overflow-visible"
-        tabindex="0"
+        class="m-0 mt-6 grid list-none gap-5 p-0"
         :aria-label="t('home.ai.listLabel')"
       >
         <li
           v-for="item in items"
           :key="item.book.id"
-          class="w-[min(85%,22rem)] shrink-0 md:w-auto"
         >
           <AiSuggestionCard
             :item="item"
             :area-name="item.book.areaId ? areaNames.get(item.book.areaId) : undefined"
+            :genre-names="genreNames"
           />
         </li>
       </ul>
@@ -153,7 +153,9 @@ interface Props {
   notice: 'unavailable' | 'exhausted' | 'rateLimited' | null
   isLoadingMore: boolean
   /** Nome de cada área pelo id, para o card. */
-  areaNames: Map<string, string>
+  areaNames: ReadonlyMap<string, string>
+  /** Nome de cada gênero pelo id, para a categoria do card. */
+  genreNames: ReadonlyMap<string, string>
 }
 
 defineProps<Props>()
@@ -166,18 +168,41 @@ const { t } = useI18n()
 </script>
 
 <style scoped>
-.ai-list {
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
+/*
+  Faixa editorial escura nos dois temas. Os tokens semânticos são redefinidos
+  localmente com a paleta da referência, então os utilitários e os componentes
+  internos (botões, selos e esqueletos) continuam funcionando sem cores soltas.
+*/
+.ai-shelf {
+  --color-bg: #171d18;
+  --color-surface: #202720;
+  --color-surface-muted: #2a332b;
+  --color-border: #455347;
+  --color-border-strong: #5c6b5e;
+  --color-text: #f3f0e7;
+  --color-text-muted: #c2c9bf;
+  --color-primary: #79cda4;
+  --color-primary-hover: #8ed9b5;
+  --color-on-primary: #102219;
+  --color-primary-soft: #2a3d32;
+  --color-on-primary-soft: #b9e8cf;
+  --color-focus: #79cda4;
+  --color-success: #8fd6ae;
+  --color-warning: #e2b07a;
+  --color-danger: #f19a9a;
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3), 0 0 0 1px #3a3f37;
+  --shadow-md: 0 6px 20px rgb(0 0 0 / 0.4);
+  border: 1px solid var(--color-border);
+  background: var(--color-bg);
+  color: var(--color-text);
 }
 
-.ai-list > li {
-  scroll-snap-align: start;
-}
-
-@media (min-width: 900px) {
-  .ai-list {
-    scroll-snap-type: none;
-  }
+/* No tema claro, o botão desabilitado global fica com opacidade baixa; aqui ele
+   mantém o contraste da faixa escura. */
+.ai-shelf .button:disabled {
+  border-color: var(--color-border);
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
+  opacity: 1;
 }
 </style>

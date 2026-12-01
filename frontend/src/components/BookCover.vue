@@ -5,6 +5,7 @@
 <template>
   <div
     class="book-cover"
+    :class="{ 'book-cover--contain': contain }"
     :style="{ '--cover-bg': coverColor }"
     :role="decorative ? undefined : 'img'"
     :aria-label="decorative ? undefined : label"
@@ -41,10 +42,16 @@ interface Props {
   book: Pick<Book, 'id' | 'title' | 'authors' | 'coverUrl'>
   /** Oculta a capa de leitores de tela quando o título já aparece em texto ao lado. */
   decorative?: boolean
+  /**
+   * Mostra a imagem inteira dentro da moldura 2:3, sem cortar as bordas da capa.
+   * Sem isso, a imagem preenche a moldura e pode perder partes.
+   */
+  contain?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
   decorative: false,
+  contain: false,
 })
 
 const { t } = useI18n()
@@ -89,6 +96,10 @@ const label = computed(() =>
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.book-cover--contain .book-cover__image {
+  object-fit: contain;
 }
 
 /* Filete interno, como nas capas de edições clássicas (só na capa gerada). */

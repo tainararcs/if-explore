@@ -13,7 +13,8 @@ reuse them, never duplicate them.
 ## 1. Goal
 
 Simple, intuitive discovery: browse personalized shelves, Play Books/Netflix
-style, and ask the AI for a few more picks with the reason for each. Book cards open the book page (`/books/:id`).
+style, and ask the AI for a few more picks presented as editorial cards. Every
+book card opens the book page (`/books/:id`).
 
 ## 2. Access
 
@@ -27,7 +28,7 @@ AppHeader (sticky): [BrandMark] IF Explore   [Para você] [Catálogo completo]  
 Greeting eyebrow + serif h1: "Suas recomendações"
 Short line: "Com base em <área 1>, <área 2> e nos títulos que você escolheu."
 Area filter chips (horizontal scroll at base): Todas · <selected areas>
-AI shelf: "Sugestões da IA"                  (button first; then books with reasons)
+AI shelf: "Sugestões da IA"                  (button first; then editorial book cards)
 Shelf: "Dos seus gêneros"                    (chosen literary genres, interleaved)
 Shelf: "Escolhidos para você"                (course and area)
 Shelf: "Parecidos com os que você escolheu"  (similar titles to the chosen books — up to 3 by genre and up to 3 by course/area — interleaved)
@@ -74,13 +75,14 @@ Shelf: "Parecidos com os que você escolheu"  (similar titles to the chosen book
 - The button posts the saved preferences to `POST /api/recommendations/ai`
   (`ai-suggestions-service.ts`) with `excludeIds`: the books already suggested in
   the session and the ones in "Escolhidos para você" (at most 60). The answer is
-  exactly 3 books, one from each shelf in the shelf order (`kind`), each with
-  the AI's reason (a book the API added to complete the 3 comes without one).
-  They are shown as `AiSuggestionCard` (on phones stacked: shelf label, cover,
-  then the text at full width; from 900px the cover goes left) with a short label of the shelf it
-  came from that fits one line — "Seus gêneros", "Curso e área", "Parecidos" —, title
-  link, authors, area and year, availability, reason, call number with copy). Cards scroll
-  horizontally below 900px and form a 3-column grid from there.
+  exactly 3 books, one from each shelf in the shelf order (`kind`).
+  They are shown as `AiSuggestionCard`, a dark editorial card stacked one per
+  row: a large 2:3 cover (catalog image shown whole), availability badge on the
+  top-left, category in mint uppercase (genres, or the area), serif title, author
+  and year, a divider, and a three-line narrative hook from the synopsis with the
+  mint button "Descobrir essa história". Without a synopsis, the AI reason is the
+  fallback text. The title link covers the whole card. Below 900px the card is a
+  column; from 900px the cover takes ~40% on the left.
 - Then the button becomes "Outras sugestões". `source: "rules"` (AI down) does
   not add a shelf, because it would repeat the rule-based shelves: show a short
   notice instead. Empty answer and 429 also become short notices.

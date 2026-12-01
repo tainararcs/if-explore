@@ -70,7 +70,7 @@ Regras gerais:
 
 O cálculo fica em [discovery.py](../backend/catalog/services/discovery.py), e a rota é `POST /api/recommendations/ai`.
 
-- **Na home:** uma prateleira em destaque no topo. O visitante clica em "Pedir sugestões à IA" e recebe **3 livros, um de cada prateleira**, cada um com o motivo da escolha e a prateleira de onde veio.
+- **Na home:** uma prateleira em destaque no topo. O visitante clica em "Pedir sugestões à IA" e recebe **3 livros, um de cada prateleira**, em cards editoriais com a capa, os gêneros, o título, a autoria e uma chamada curta da sinopse. O motivo da escolha continua na resposta e é usado quando o livro não tem sinopse.
 - **Candidatos:** até 12 por prateleira, saídos do acervo local, sem repetir o que já está em "Escolhidos para você" nem as sugestões anteriores. A IA só escolhe e explica; nunca busca no catálogo nem inventa títulos.
 - **Privacidade:** a IA recebe só o perfil anônimo (nomes das áreas, cursos e gêneros e os títulos escolhidos). Nenhum id vai para ela, e nada é gravado nem registrado em log.
 - **Falhas:** se a IA errar um grupo, entra o primeiro candidato daquela prateleira, sem motivo. Se a IA estiver fora do ar, a home mostra um aviso em vez de uma prateleira repetida.

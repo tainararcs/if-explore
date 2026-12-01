@@ -386,6 +386,30 @@ area.
   Requests that the visitor can supersede (search, onboarding candidates) are
   canceled when a newer one starts, so a late response never replaces a newer one.
 
+### 7.10 Editorial suggestion card (`AiSuggestionCard.vue`)
+
+The three AI suggestions on the home use a dark editorial card, even when the
+rest of the page is in the light theme. The dark band is scoped to
+`AiSuggestionShelf.vue`, which redefines the semantic tokens locally:
+background `#171D18`, card `#202720`, border `#455347`, mint `#79CDA4`, text
+`#F3F0E7`, secondary text `#C2C9BF`, and dark text over the CTA `#102219`.
+
+- Base: one column, full content width, padding `--space-4`, radius
+  `--radius-lg`, 1px border. From 900px: two columns, cover ~40% on the left,
+  padding `--space-5`, maximum card width 52rem centered, and the CTA pushed to
+  the bottom.
+- Cover: 2:3 with `object-fit: contain` (the whole catalog image, never cropped),
+  availability badge on the top-left and a decorative bookmark mark on the
+  top-right. There is no favorites feature, so the mark is not a control.
+- Text: mint uppercase caption for genres (area as fallback), serif title at
+  `--text-h2`, author and year in one muted line, a 1px divider, and a three-line
+  synopsis excerpt in serif with generous line height. When the synopsis is
+  missing, the AI reason is the fallback.
+- CTA: full-width pill in `--color-primary` with `--color-on-primary` text and a
+  trailing arrow, "Descobrir essa história". The title link stretches over the
+  whole card, so the CTA is a visual cue, not a separate control. Hover changes
+  the border and the CTA background; focus outlines the whole card.
+
 ## 8. Accessibility
 
 - One `<h1>` per view; logical heading order; landmarks (`header`, `main`,
