@@ -1,8 +1,8 @@
 <!--
-  Card editorial de uma sugestão da IA: a capa é a protagonista, seguida da
-  categoria, do título, da autoria e de uma chamada curta da sinopse. O título
-  cobre o card inteiro como área de clique; no celular a composição fica em
-  coluna e, a partir de 900px, a capa vai para a esquerda.
+  Card editorial de uma sugestão da IA: capa, categoria, título, autoria e uma
+  chamada curta da sinopse. No celular fica em coluna; a partir de 1200px, com os
+  três cards em uma linha, a capa vai para a esquerda. O título cobre o card
+  inteiro como área de clique.
 -->
 <template>
   <article class="rec-card">
@@ -17,13 +17,6 @@
         :book="item.book"
         compact
       />
-      <!-- Não há lista de favoritos no IF Explore; o marcador é só um detalhe editorial. -->
-      <span
-        class="rec-card__bookmark"
-        aria-hidden="true"
-      >
-        <IconBookmark class="size-5" />
-      </span>
     </div>
 
     <div class="rec-card__body">
@@ -51,9 +44,15 @@
 
       <template v-if="hook">
         <hr class="rec-card__divider">
-        <p class="rec-card__hook">
-          {{ hook }}
-        </p>
+        <div class="rec-card__hook-row">
+          <IconSparkle
+            class="rec-card__hook-icon"
+            aria-hidden="true"
+          />
+          <p class="rec-card__hook">
+            {{ hook }}
+          </p>
+        </div>
       </template>
 
       <div class="rec-card__actions">
@@ -62,7 +61,7 @@
           aria-hidden="true"
         >
           {{ t('home.ai.discover') }}
-          <IconArrowRight class="rec-card__arrow size-5" />
+          <IconArrowRight class="rec-card__arrow" />
         </span>
       </div>
     </div>
@@ -75,7 +74,7 @@ import { useI18n } from 'vue-i18n'
 import AvailabilityBadge from '../../../components/AvailabilityBadge.vue'
 import BookCover from '../../../components/BookCover.vue'
 import IconArrowRight from '../../../components/icons/IconArrowRight.vue'
-import IconBookmark from '../../../components/icons/IconBookmark.vue'
+import IconSparkle from '../../../components/icons/IconSparkle.vue'
 import { formatAuthors } from '../../../lib/catalog-format'
 import type { AiSuggestion } from '../models/ai-suggestions'
 
@@ -134,11 +133,9 @@ const hook = computed(() => {
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   width: 100%;
-  max-width: 52rem;
-  margin-inline: auto;
   padding: var(--space-4);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   background: var(--color-surface);
   color: var(--color-text);
 }
@@ -148,32 +145,12 @@ const hook = computed(() => {
   min-width: 0;
 }
 
-/* Os dois selos são apenas visuais: o clique atravessa para o link do card. */
-.rec-card__availability,
-.rec-card__bookmark {
-  pointer-events: none;
-}
-
 .rec-card__availability {
   position: absolute;
   top: var(--space-3);
   left: var(--space-3);
   z-index: 1;
-}
-
-.rec-card__bookmark {
-  position: absolute;
-  top: var(--space-3);
-  right: var(--space-3);
-  z-index: 1;
-  display: grid;
-  width: 36px;
-  height: 36px;
-  place-items: center;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--color-bg) 70%, transparent);
-  color: var(--color-text);
-  backdrop-filter: blur(6px);
+  pointer-events: none;
 }
 
 .rec-card__body {
@@ -235,14 +212,29 @@ const hook = computed(() => {
   border-top: 1px solid var(--color-border);
 }
 
+.rec-card__hook-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.rec-card__hook-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  margin-top: 0.35em;
+  color: var(--color-primary);
+}
+
 .rec-card__hook {
   display: -webkit-box;
+  min-width: 0;
   margin: 0;
   overflow: hidden;
   color: var(--color-text);
   font-family: var(--font-display);
   font-size: var(--text-body);
-  line-height: 1.6;
+  line-height: 1.55;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
 }
@@ -267,16 +259,51 @@ const hook = computed(() => {
   line-height: 1;
 }
 
-@media (min-width: 900px) {
+.rec-card__arrow {
+  width: 20px;
+  height: 20px;
+}
+
+@media (min-width: 1200px) {
   .rec-card {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-    gap: var(--space-6);
-    align-items: stretch;
-    padding: var(--space-5);
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    align-items: center;
+    gap: var(--space-4);
+    min-height: 18rem;
+    height: 100%;
   }
 
-  .rec-card__cover {
-    align-self: start;
+  .rec-card__title {
+    font-size: var(--text-h3);
+  }
+
+  .rec-card__meta {
+    margin-top: var(--space-1);
+    font-size: var(--text-caption);
+  }
+
+  .rec-card__divider {
+    margin: var(--space-2) 0;
+  }
+
+  .rec-card__hook {
+    font-size: var(--text-small);
+  }
+
+  .rec-card__actions {
+    padding-top: var(--space-3);
+  }
+
+  .rec-card__cta {
+    gap: var(--space-1);
+    min-height: 44px;
+    padding: 0 var(--space-2);
+    font-size: var(--text-caption);
+  }
+
+  .rec-card__arrow {
+    width: 16px;
+    height: 16px;
   }
 }
 

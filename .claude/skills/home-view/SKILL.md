@@ -76,13 +76,14 @@ Shelf: "Parecidos com os que você escolheu"  (similar titles to the chosen book
   (`ai-suggestions-service.ts`) with `excludeIds`: the books already suggested in
   the session and the ones in "Escolhidos para você" (at most 60). The answer is
   exactly 3 books, one from each shelf in the shelf order (`kind`).
-  They are shown as `AiSuggestionCard`, a dark editorial card stacked one per
-  row: a large 2:3 cover (catalog image shown whole), availability badge on the
-  top-left, category in mint uppercase (genres, or the area), serif title, author
-  and year, a divider, and a three-line narrative hook from the synopsis with the
-  mint button "Descobrir essa história". Without a synopsis, the AI reason is the
-  fallback text. The title link covers the whole card. Below 900px the card is a
-  column; from 900px the cover takes ~40% on the left.
+  They are shown as `AiSuggestionCard`, a dark editorial card: a 2:3 cover
+  (catalog image shown whole), availability badge on the top-left, category in
+  mint uppercase (genres, or the area), serif title, author and year, a divider,
+  and a three-line narrative hook from the synopsis with a small mint sparkle and
+  the mint button "Descobrir essa história". Without a synopsis, the AI reason is
+  the fallback text. The title link covers the whole card. Below 1200px the cards
+  scroll horizontally (snap), with the card in a column; from 1200px the three
+  cards sit in one row and each card puts the cover (~40%) on the left.
 - Then the button becomes "Outras sugestões". `source: "rules"` (AI down) does
   not add a shelf, because it would repeat the rule-based shelves: show a short
   notice instead. Empty answer and 429 also become short notices.

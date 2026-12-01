@@ -1,8 +1,9 @@
 <!--
   Prateleira especial da IA, em destaque no topo da home. Antes do pedido mostra o
-  convite e o botão; depois, três cards editoriais, um por linha, com a chamada
-  narrativa de cada livro. A faixa usa uma paleta escura própria, definida em
-  `ai-shelf`, para manter a leitura confortável nos dois temas.
+  convite e o botão; depois, três cards editoriais com a chamada narrativa de cada
+  livro: carrossel no celular e três em linha a partir de 1200px. A faixa usa uma
+  paleta escura própria, definida em `ai-shelf`, para manter a leitura confortável
+  nos dois temas.
 -->
 <template>
   <section
@@ -72,13 +73,13 @@
         {{ t('home.ai.loading') }}
       </p>
       <div
-        class="mt-6 grid gap-5"
+        class="mt-6 flex gap-4 overflow-hidden lg:grid lg:grid-cols-3 lg:gap-5"
         aria-hidden="true"
       >
         <span
           v-for="item in 3"
           :key="item"
-          class="skeleton mx-auto h-96 w-full max-w-[52rem] rounded-lg"
+          class="skeleton h-[30rem] w-[min(88%,21rem)] shrink-0 rounded-md lg:h-64 lg:w-auto"
         />
       </div>
     </div>
@@ -103,12 +104,14 @@
     <template v-else>
       <ul
         v-if="items.length > 0"
-        class="m-0 mt-6 grid list-none gap-5 p-0"
+        class="ai-list m-0 mt-6 flex list-none gap-4 overflow-x-auto p-0 lg:grid lg:grid-cols-3 lg:gap-5 lg:overflow-visible"
+        tabindex="0"
         :aria-label="t('home.ai.listLabel')"
       >
         <li
           v-for="item in items"
           :key="item.book.id"
+          class="w-[min(88%,21rem)] shrink-0 lg:w-auto"
         >
           <AiSuggestionCard
             :item="item"
@@ -204,5 +207,30 @@ const { t } = useI18n()
   background: var(--color-surface-muted);
   color: var(--color-text-muted);
   opacity: 1;
+}
+
+.ai-list {
+  margin-inline: calc(var(--space-4) * -1);
+  padding: var(--space-1) var(--space-4) var(--space-4);
+  scroll-padding-inline: var(--space-4);
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.ai-list::-webkit-scrollbar {
+  display: none;
+}
+
+.ai-list > li {
+  scroll-snap-align: start;
+}
+
+@media (min-width: 1200px) {
+  .ai-list {
+    margin-inline: 0;
+    padding: 0;
+    scroll-padding-inline: 0;
+    scroll-snap-type: none;
+  }
 }
 </style>

@@ -394,21 +394,25 @@ rest of the page is in the light theme. The dark band is scoped to
 background `#171D18`, card `#202720`, border `#455347`, mint `#79CDA4`, text
 `#F3F0E7`, secondary text `#C2C9BF`, and dark text over the CTA `#102219`.
 
-- Base: one column, full content width, padding `--space-4`, radius
-  `--radius-lg`, 1px border. From 900px: two columns, cover ~40% on the left,
-  padding `--space-5`, maximum card width 52rem centered, and the CTA pushed to
-  the bottom.
-- Cover: 2:3 with `object-fit: contain` (the whole catalog image, never cropped),
-  availability badge on the top-left and a decorative bookmark mark on the
-  top-right. There is no favorites feature, so the mark is not a control.
+- Shelf layout: below 1200px the cards are a horizontal carousel with
+  scroll snapping (`w-[min(88%,21rem)]`, bleeding to the shelf edges); from
+  1200px they sit three in one row, with no horizontal scroll.
+- Card: one column on mobile, padding `--space-4`, radius `--radius-md`, 1px
+  border. From 1200px: two columns, cover ~40% on the left and the text column
+  on the right, with the cover vertically centered and the CTA at the bottom.
+- Cover: 2:3 with `object-fit: contain` (the whole catalog image, never
+  cropped), availability badge on the top-left. There is no favorites feature,
+  so the card has no bookmark control.
 - Text: mint uppercase caption for genres (area as fallback), serif title at
-  `--text-h2`, author and year in one muted line, a 1px divider, and a three-line
-  synopsis excerpt in serif with generous line height. When the synopsis is
-  missing, the AI reason is the fallback.
-- CTA: full-width pill in `--color-primary` with `--color-on-primary` text and a
-  trailing arrow, "Descobrir essa história". The title link stretches over the
-  whole card, so the CTA is a visual cue, not a separate control. Hover changes
-  the border and the CTA background; focus outlines the whole card.
+  `--text-h2` on mobile and `--text-h3` in the compact desktop card, author and
+  year in one muted line, a 1px divider, and a three-line synopsis excerpt in
+  serif with a small mint sparkle. When the synopsis is missing, the AI reason is
+  the fallback.
+- CTA: pill in `--color-primary` with `--color-on-primary` text and a trailing
+  arrow, "Descobrir essa história". It fills the text column on mobile and is
+  compact on desktop. The title link stretches over the whole card, so the CTA
+  is a visual cue, not a separate control. Hover changes the border and the CTA
+  background; focus outlines the whole card.
 
 ## 8. Accessibility
 
