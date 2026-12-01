@@ -1,6 +1,6 @@
 ---
 name: home-view
-description: Implement or change the IF Explore homepage (route `/home`, HomeView.vue) — personalized recommendation shelves built from saved reading preferences, with an AI shelf at the top that the visitor requests with one button (books plus the reason for each). Shelves and AI suggestions come from the project API (`backend/`). Search lives in the catalog (`catalog-view` skill).
+description: Implement or change the IF Explore homepage (route `/home`, HomeView.vue) — personalized recommendation shelves built from saved reading preferences, with an AI shelf at the top that the visitor requests with one button (books plus a narrative hook for each). Shelves and AI suggestions come from the project API (`backend/`). Search lives in the catalog (`catalog-view` skill).
 ---
 
 # Home view
@@ -76,20 +76,21 @@ Shelf: "Parecidos com os que você escolheu"  (similar titles to the chosen book
   (`ai-suggestions-service.ts`) with `excludeIds`: the books already suggested in
   the session and the ones in "Escolhidos para você" (at most 60). The answer is
   exactly 3 books, one from each shelf in the shelf order (`kind`).
-  They are shown as `AiSuggestionCard`, a dark editorial card: a 2:3 cover
-  (catalog image shown whole), availability badge on the top-left, category in
-  mint uppercase (genres, or the area, allowed to wrap), serif title, author and
-  year, a divider, and the AI's short reason (up to two sentences) in serif with
-  a small mint sparkle and the text link "Descobrir essa história". The reason is
-  shown in full; without one, the block is omitted. The title link covers the
-  whole card. Below 1200px the cards scroll horizontally (snap); from 1200px the
-  three cards sit in one row. Cards are always vertical (cover above, text
-  below).
+  They are shown as `AiSuggestionCard`, a compact horizontal dark card: a 112px
+  2:3 cover (catalog image shown whole) on the left, then category in mint
+  uppercase (genres or area, allowed to wrap), serif title, author and year, and
+  a short narrative hook in serif with a small mint sparkle. The AI writes the
+  hook from the synopsis in the same recommendation call; when it did not provide
+  one, the card uses a short excerpt of the catalog synopsis. The generic "you
+  liked X" reason is not shown. The footer aligns the availability badge and the
+  text link "Ver livro".
+  The title link covers the whole card. Below 1200px the cards scroll
+  horizontally (snap); from 1200px the three cards sit in one row.
 - Then the button becomes "Outras sugestões". `source: "rules"` (AI down) does
   not add a shelf, because it would repeat the rule-based shelves: show a short
   notice instead. Empty answer and 429 also become short notices.
 - The shelf is kept in `sessionStorage` (`ai-suggestions-storage.ts`, ids and
-  reasons, keyed by the profile): coming back to the home reloads the books (1
+  hooks, keyed by the profile): coming back to the home reloads the books (1
   request) without a new Gemini call. Changing preferences discards it.
 - The area filter chips also narrow the AI shelf.
 

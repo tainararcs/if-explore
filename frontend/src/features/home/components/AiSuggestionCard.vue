@@ -1,8 +1,7 @@
 <!--
-  Card editorial de uma sugestão da IA: capa, categoria, título, autoria e o
-  motivo curto da escolha. A composição é sempre em coluna; no celular os cards
-  rolam no carrossel e, a partir de 1200px, ficam três em uma linha. O título
-  cobre o card inteiro como área de clique.
+  Card compacto de uma sugestão da IA: capa em miniatura à esquerda, categoria,
+  título, autoria e um trecho da sinopse. O rodapé alinha a disponibilidade e o
+  atalho "Ver livro". O título cobre o card inteiro como área de clique.
 -->
 <template>
   <article class="rec-card">
@@ -11,11 +10,6 @@
         :book="item.book"
         decorative
         contain
-      />
-      <AvailabilityBadge
-        class="rec-card__availability"
-        :book="item.book"
-        compact
       />
     </div>
 
@@ -32,7 +26,7 @@
           class="rec-card__link"
         >
           {{ item.book.title }}
-          <span class="sr-only"> — {{ t('home.ai.discover') }}</span>
+          <span class="sr-only"> — {{ t('home.ai.viewBook') }}</span>
         </RouterLink>
       </h3>
       <p
@@ -42,28 +36,33 @@
         {{ meta }}
       </p>
 
-      <template v-if="hook">
-        <hr class="rec-card__divider">
-        <div class="rec-card__hook-row">
-          <IconSparkle
-            class="rec-card__hook-icon"
-            aria-hidden="true"
-          />
-          <p class="rec-card__hook">
-            {{ hook }}
-          </p>
-        </div>
-      </template>
+      <div
+        v-if="hook"
+        class="rec-card__hook-row"
+      >
+        <IconSparkle
+          class="rec-card__hook-icon"
+          aria-hidden="true"
+        />
+        <p class="rec-card__hook">
+          {{ hook }}
+        </p>
+      </div>
 
-      <div class="rec-card__actions">
+      <footer class="rec-card__footer">
+        <AvailabilityBadge
+          class="rec-card__availability"
+          :book="item.book"
+          compact
+        />
         <span
           class="rec-card__cta"
           aria-hidden="true"
         >
-          {{ t('home.ai.discover') }}
+          {{ t('home.ai.viewBook') }}
           <IconArrowRight class="rec-card__arrow" />
         </span>
-      </div>
+      </footer>
     </div>
   </article>
 </template>
@@ -75,7 +74,7 @@ import AvailabilityBadge from '../../../components/AvailabilityBadge.vue'
 import BookCover from '../../../components/BookCover.vue'
 import IconArrowRight from '../../../components/icons/IconArrowRight.vue'
 import IconSparkle from '../../../components/icons/IconSparkle.vue'
-import { formatAuthors } from '../../../lib/catalog-format'
+import { formatAuthors, synopsisHook } from '../../../lib/catalog-format'
 import type { AiSuggestion } from '../models/ai-suggestions'
 
 interface Props {
@@ -115,16 +114,18 @@ const meta = computed(() => {
   return parts.join(' · ')
 })
 
-// O texto do card é o motivo curto devolvido pela IA: até duas frases, pensado
-// para caber inteiro. Sem motivo (seleção por regras), o bloco editorial sai.
-const hook = computed(() => props.item.reason?.trim() || null)
+// A IA escreve o gancho a partir da sinopse. Na seleção por regras, o card usa um
+// trecho curto da própria sinopse.
+const hook = computed(
+  () => props.item.hook?.trim() || synopsisHook(props.item.book.synopsis ?? ''),
+)
 </script>
 
 <style scoped>
 .rec-card {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: 96px minmax(0, 1fr);
   gap: var(--space-4);
   width: 100%;
   padding: var(--space-4);
@@ -135,21 +136,14 @@ const hook = computed(() => props.item.reason?.trim() || null)
 }
 
 .rec-card__cover {
-  position: relative;
+  align-self: center;
   min-width: 0;
-}
-
-.rec-card__availability {
-  position: absolute;
-  top: var(--space-3);
-  left: var(--space-3);
-  z-index: 1;
-  pointer-events: none;
 }
 
 .rec-card__body {
   display: flex;
   min-width: 0;
+  height: 100%;
   flex-direction: column;
 }
 
@@ -158,20 +152,19 @@ const hook = computed(() => props.item.reason?.trim() || null)
   color: var(--color-primary);
   font-size: var(--text-caption);
   font-weight: 600;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.08em;
   line-height: 1.4;
   text-transform: uppercase;
 }
 
 .rec-card__title {
-  margin: var(--space-2) 0 0;
+  margin: var(--space-1) 0 0;
   color: var(--color-text);
   font-family: var(--font-display);
-  font-size: var(--text-h2);
+  font-size: var(--text-h3);
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1.25;
   overflow-wrap: anywhere;
-  text-wrap: balance;
 }
 
 /* O texto do título é o link; o pseudo-elemento estende a área de clique ao card. */
@@ -188,30 +181,24 @@ const hook = computed(() => props.item.reason?.trim() || null)
 }
 
 .rec-card__meta {
-  margin: var(--space-2) 0 0;
+  margin: var(--space-1) 0 0;
   overflow: hidden;
   color: var(--color-text-muted);
-  font-size: var(--text-small);
+  font-size: var(--text-caption);
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.rec-card__divider {
-  width: 100%;
-  margin: var(--space-4) 0;
-  border: 0;
-  border-top: 1px solid var(--color-border);
 }
 
 .rec-card__hook-row {
   display: flex;
   align-items: flex-start;
-  gap: var(--space-2);
+  gap: var(--space-1);
+  margin-top: var(--space-2);
 }
 
 .rec-card__hook-icon {
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   flex-shrink: 0;
   margin-top: 0.35em;
   color: var(--color-primary);
@@ -222,33 +209,45 @@ const hook = computed(() => props.item.reason?.trim() || null)
   margin: 0;
   color: var(--color-text);
   font-family: var(--font-display);
-  font-size: var(--text-body);
-  line-height: 1.55;
+  font-size: var(--text-small);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
-.rec-card__actions {
+.rec-card__footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
   margin-top: auto;
-  padding-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.rec-card__availability {
+  pointer-events: none;
 }
 
 .rec-card__cta {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1);
+  margin-inline-start: auto;
   color: var(--color-primary);
-  font-size: var(--text-small);
+  font-size: var(--text-caption);
   font-weight: 600;
   line-height: 1.4;
-  text-underline-offset: 0.2em;
+  white-space: nowrap;
 }
 
 .rec-card__arrow {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
 }
 
 @media (min-width: 1200px) {
   .rec-card {
+    grid-template-columns: 112px minmax(0, 1fr);
     height: 100%;
   }
 }

@@ -230,8 +230,8 @@ class DiscoveryItemOut(CamelSchema):
     book: BookSummaryOut
     #: Prateleira da home de onde o livro veio: a IA escolhe um de cada.
     kind: ShelfKind
-    #: Por que o livro combina com o perfil; null na seleção por regras.
-    reason: str | None
+    #: Chamada curta sobre a história, baseada na sinopse; null na seleção por regras.
+    hook: str | None
 
 
 class DiscoveryOut(CamelSchema):

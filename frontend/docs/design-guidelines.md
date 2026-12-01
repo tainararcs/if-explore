@@ -395,23 +395,24 @@ background `#171D18`, card `#202720`, border `#455347`, mint `#79CDA4`, text
 `#F3F0E7`, secondary text `#C2C9BF`, and dark text over the CTA `#102219`.
 
 - Shelf layout: below 1200px the cards are a horizontal carousel with
-  scroll snapping (`w-[min(88%,21rem)]`, bleeding to the shelf edges); from
+  scroll snapping (`w-[min(92%,23rem)]`, bleeding to the shelf edges); from
   1200px they sit three in one row, with no horizontal scroll.
-- Card: always one column (cover above, text below), padding `--space-4`,
+- Card: compact and horizontal at every width: a 96px 2:3 cover on the left
+  (112px from 1200px) and the text column on the right; padding `--space-4`,
   radius `--radius-md`, 1px border. From 1200px the cards stretch to the same
-  height, with the CTA at the bottom.
-- Cover: 2:3 with `object-fit: contain` (the whole catalog image, never
-  cropped), availability badge on the top-left. There is no favorites feature,
-  so the card has no bookmark control.
+  height, with the footer at the bottom.
+- Cover: `object-fit: contain` (the whole catalog image, never cropped). There
+  is no favorites feature, so the card has no bookmark control.
 - Text: mint uppercase caption for up to two genres (area as fallback), wrapping
-  instead of truncating; serif title at `--text-h2`; author and year in one muted
-  line; a 1px divider; and the AI's short reason (up to two sentences) in serif
-  with a small mint sparkle. The reason is shown in full, without a line clamp;
-  when the AI did not provide one, the block is omitted.
-- CTA: a text link in `--color-primary` with a trailing arrow, "Descobrir essa
-  história". It takes only the width of its text and underlines on hover. The
-  title link stretches over the whole card, so the CTA is a visual cue, not a
-  separate control. Focus outlines the whole card.
+  instead of truncating; serif title at `--text-h3`; author and year in one muted
+  line; and a short narrative hook in serif with a small mint sparkle. The AI
+  writes the hook from the synopsis in the same recommendation call; when it did
+  not provide one, the card uses a short excerpt of the catalog synopsis. It never
+  uses the AI's generic "you liked X" reason.
+- Footer: a 1px top border with the availability badge on the left and the
+  "Ver livro" text link on the right. The CTA takes only the width of its text
+  and underlines on hover. The title link stretches over the whole card, so the
+  footer is a visual cue, not a separate control. Focus outlines the whole card.
 
 ## 8. Accessibility
 
