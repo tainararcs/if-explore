@@ -31,8 +31,8 @@ function tabDirection(fromPath: string, toPath: string): TabDirection | null {
 
 /**
  * Anima a troca entre as abas do cabeçalho com a View Transitions API: a tela
- * desliza para o lado da aba escolhida e o destaque da aba acompanha. As demais
- * navegações continuam instantâneas, assim como nos navegadores sem a API.
+ * desliza para o lado da aba escolhida e o cabeçalho já aparece no estado novo. As
+ * demais navegações continuam instantâneas, assim como nos navegadores sem a API.
  * A direção vai em `data-tab-direction` no `<html>`, lido pelo CSS em `index.css`.
  *
  * @param router Roteador da aplicação.

@@ -306,9 +306,12 @@ by the onboarding) the tabs are hidden and only the brand and the menu remain.
   links to `/home` with saved preferences and to `/onboarding` without them
   (`/home` redirects visitors without preferences); it is current on `/home` and
   `/onboarding`. "Catálogo completo" links to `/catalog` and is current there. The current tab gets
-  `aria-current="page"` and a `--color-primary-soft` pill with
-  `--color-on-primary-soft` text; other views (welcome, book) have no current
-  tab. Current state follows the path, not the query (custom `RouterLink`s).
+  `aria-current="page"` and a solid `--color-primary` pill with
+  `--color-on-primary` text and icon; the other tabs show a muted label and icon
+  (`--color-text-muted`), so the current state keeps at least 8:1 text contrast
+  and 6:1 between the pill and the track in both themes. Other views (welcome,
+  book) have no current tab. Current state follows the path, not the query
+  (custom `RouterLink`s).
   From `sm` (600px) the tabs sit centered in a three-column grid on the header
   row; below that they take a second, full-width row as a two-column track on
   `--color-surface-muted`, always visible (no hamburger navigation).
@@ -323,12 +326,14 @@ by the onboarding) the tabs are hidden and only the brand and the menu remain.
 - Switching tabs is animated with the View Transitions API
   (`src/lib/tab-transition.ts`, CSS at the end of `src/index.css`), only between
   the two tabs' views (`/home` or `/onboarding` and `/catalog`): the header stays
-  still, the current-tab pill slides to the other tab under the labels, and the
+  still and immediately shows the destination state (the solid pill would lose
+  its contrast while sliding under a label still on the light track), and the
   page slides toward the chosen tab ("Para você" is left, "Catálogo completo" right;
   browser back/forward follow the same direction). Duration `--duration-page`
   (350ms) with `--ease-standard`. With `prefers-reduced-motion: reduce` the page
-  only crossfades and the pill jumps. Browsers without the API, and every other
-  navigation, stay instant.
+  only crossfades. Browsers without the API, and every other navigation, stay
+  instant. Every view that can be a destination must avoid horizontal overflow
+  while it mounts: a viewport wider than the screen cancels the transition.
 
 Height 64px from `sm` (two rows below it), `--color-surface` with no border,
 always above page content (`z-20`), sticky on the home, catalog, and book

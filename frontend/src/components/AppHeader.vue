@@ -42,28 +42,26 @@
               custom
             >
               <!--
-                O destaque da aba atual é um elemento à parte, sob o rótulo: na troca de
-                aba ele desliza até a outra posição (view-transition-name em index.css),
-                enquanto os rótulos ficam parados e só trocam de cor.
+                O destaque da aba atual é uma pílula sólida atrás do rótulo. Na troca de
+                aba o cabeçalho já aparece no estado novo e só a página desliza
+                (view-transition-name em index.css): com a pílula sólida, deslizá-la
+                deixaria o rótulo claro sobre o trilho claro no meio do caminho.
               -->
               <a
                 :href="href"
-                class="relative flex min-h-11 items-center justify-center whitespace-nowrap rounded-pill px-4 text-small font-semibold text-text-muted no-underline hover:text-text sm:hover:bg-surface-muted aria-[current=page]:text-on-primary-soft"
+                class="relative flex min-h-11 items-center justify-center whitespace-nowrap rounded-pill px-4 text-small font-semibold text-text-muted no-underline hover:text-text sm:hover:bg-surface-muted aria-[current=page]:text-on-primary"
                 :aria-current="tab.isCurrent ? 'page' : undefined"
                 @click="navigate"
               >
                 <span
                   v-if="tab.isCurrent"
-                  class="header-tab-indicator absolute inset-0 rounded-pill bg-primary-soft"
+                  class="absolute inset-0 rounded-pill bg-primary"
                   aria-hidden="true"
                 />
-                <span
-                  class="relative flex items-center gap-2"
-                  :class="`header-tab-label--${tab.id}`"
-                >
+                <span class="relative flex items-center gap-2">
                   <component
                     :is="tab.icon"
-                    class="size-5 shrink-0 text-primary"
+                    class="size-5 shrink-0"
                   />
                   {{ tab.label }}
                 </span>

@@ -78,9 +78,15 @@
         </button>
       </div>
 
+      <!--
+        `minmax(0,1fr)` contém a faixa de esqueletos na largura da coluna: sem isso,
+        o `overflow-hidden` não impede a faixa de 6 capas de alargar a página no
+        celular, e a troca de aba perde a animação (o navegador cancela a View
+        Transition quando o tamanho da tela muda).
+      -->
       <div
         v-else-if="status === 'loading'"
-        class="mt-12 grid gap-12"
+        class="mt-12 grid grid-cols-[minmax(0,1fr)] gap-12"
         role="status"
       >
         <span class="sr-only">{{ t('home.loading') }}</span>
