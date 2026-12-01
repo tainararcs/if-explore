@@ -102,24 +102,43 @@
     </div>
 
     <template v-else>
-      <ul
-        v-if="items.length > 0"
-        class="ai-list m-0 mt-6 flex list-none gap-4 overflow-x-auto p-0 lg:grid lg:grid-cols-3 lg:gap-5 lg:overflow-visible"
-        tabindex="0"
-        :aria-label="t('home.ai.listLabel')"
-      >
-        <li
-          v-for="item in items"
-          :key="item.book.id"
-          class="w-[min(92%,23rem)] shrink-0 lg:w-auto"
+      <template v-if="items.length > 0">
+        <ul
+          ref="list"
+          class="ai-list m-0 mt-6 flex list-none gap-4 overflow-x-auto p-0 lg:grid lg:grid-cols-3 lg:gap-5 lg:overflow-visible"
+          tabindex="0"
+          :aria-label="t('home.ai.listLabel')"
+          @scroll.passive="updatePosition"
         >
-          <AiSuggestionCard
-            :item="item"
-            :area-name="item.book.areaId ? areaNames.get(item.book.areaId) : undefined"
-            :genre-names="genreNames"
+          <li
+            v-for="item in items"
+            :key="item.book.id"
+            class="w-[min(92%,23rem)] shrink-0 lg:w-auto"
+          >
+            <AiSuggestionCard
+              :item="item"
+              :area-name="item.book.areaId ? areaNames.get(item.book.areaId) : undefined"
+              :genre-names="genreNames"
+            />
+          </li>
+        </ul>
+        <div
+          v-if="items.length > 1"
+          class="ai-dots"
+          role="group"
+          :aria-label="t('common.shelf.pages')"
+        >
+          <button
+            v-for="(item, index) in items"
+            :key="item.book.id"
+            type="button"
+            class="ai-dot"
+            :aria-label="t('common.shelf.page', { current: index + 1, total: items.length })"
+            :aria-current="index === currentPage ? 'true' : undefined"
+            @click="goToPage(index)"
           />
-        </li>
-      </ul>
+        </div>
+      </template>
       <p
         v-else
         class="m-0 mt-4 text-text-muted"
@@ -142,6 +161,7 @@
 </template>
 
 <script setup lang="ts">
+import { ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import IconSparkle from '../../../components/icons/IconSparkle.vue'
 import type { AiSuggestion } from '../models/ai-suggestions'
@@ -161,13 +181,71 @@ interface Props {
   genreNames: ReadonlyMap<string, string>
 }
 
-defineProps<Props>()
+const props = defineProps<Props>()
 
 const emit = defineEmits<{
   request: []
 }>()
 
 const { t } = useI18n()
+
+const list = useTemplateRef<HTMLUListElement>('list')
+const currentPage = ref(0)
+
+// Distância entre o início de um card e o do seguinte, incluindo o espaço entre eles.
+function itemStride(element: HTMLUListElement): number {
+  const first = element.firstElementChild
+  if (!(first instanceof HTMLElement)) {
+    return 0
+  }
+  const gap = Number.parseFloat(getComputedStyle(element).columnGap) || 0
+  return first.offsetWidth + gap
+}
+
+function updatePosition(): void {
+  const element = list.value
+  if (!element || props.items.length === 0) {
+    return
+  }
+  const stride = itemStride(element)
+  if (stride === 0) {
+    return
+  }
+  const atEnd = element.scrollLeft + element.clientWidth >= element.scrollWidth - 1
+  currentPage.value = atEnd
+    ? props.items.length - 1
+    : Math.min(
+        props.items.length - 1,
+        Math.max(0, Math.round(element.scrollLeft / stride)),
+      )
+}
+
+function goToPage(index: number): void {
+  const element = list.value
+  if (!element) {
+    return
+  }
+  const stride = itemStride(element)
+  if (stride === 0) {
+    return
+  }
+  const left = Math.min(index * stride, element.scrollWidth - element.clientWidth)
+  element.scrollTo({
+    left,
+    behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+  })
+  currentPage.value = index
+}
+
+// Ao trocar as sugestões (filtro de área ou "outras"), o carrossel volta ao primeiro card.
+watch(
+  () => props.items,
+  () => {
+    currentPage.value = 0
+    list.value?.scrollTo({ left: 0 })
+  },
+  { flush: 'post' },
+)
 </script>
 
 <style scoped>
@@ -221,8 +299,55 @@ const { t } = useI18n()
   display: none;
 }
 
+/* O item estica com o mais alto do carrossel, então todos os cards têm a mesma altura. */
 .ai-list > li {
+  display: flex;
   scroll-snap-align: start;
+}
+
+.ai-dots {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+
+/* Mesma área de toque e mesmo desenho dos pontos das estantes da home. */
+.ai-dot {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.ai-dot::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-border);
+}
+
+.ai-dot:hover::before {
+  background: var(--color-text-muted);
+}
+
+.ai-dot[aria-current='true']::before {
+  width: 20px;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ai-dot::before {
+    transition:
+      width var(--duration-base) var(--ease-standard),
+      background-color var(--duration-base) var(--ease-standard);
+  }
 }
 
 @media (min-width: 1200px) {
@@ -233,9 +358,8 @@ const { t } = useI18n()
     scroll-snap-type: none;
   }
 
-  /* Os cards da linha esticam juntos, mesmo quando um gancho é mais longo. */
-  .ai-list > li {
-    display: flex;
+  .ai-dots {
+    display: none;
   }
 }
 </style>

@@ -85,7 +85,8 @@ Shelf: "Parecidos com os que você escolheu"  (similar titles to the chosen book
   liked X" reason is not shown. The footer aligns the availability badge and the
   text link "Ver livro".
   The title link covers the whole card. Below 1200px the cards scroll
-  horizontally (snap); from 1200px the three cards sit in one row.
+  horizontally (snap), with one dot per card and equal heights; from 1200px the
+  three cards sit in one row.
 - Then the button becomes "Outras sugestões". `source: "rules"` (AI down) does
   not add a shelf, because it would repeat the rule-based shelves: show a short
   notice instead. Empty answer and 429 also become short notices.

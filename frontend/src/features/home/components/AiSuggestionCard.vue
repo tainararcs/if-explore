@@ -128,6 +128,7 @@ const hook = computed(
   grid-template-columns: 96px minmax(0, 1fr);
   gap: var(--space-3);
   width: 100%;
+  height: 100%;
   padding: var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -250,7 +251,6 @@ const hook = computed(
     grid-template-columns: 112px minmax(0, 1fr);
     gap: var(--space-4);
     padding: var(--space-4);
-    height: 100%;
   }
 }
 

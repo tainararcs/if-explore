@@ -395,13 +395,14 @@ background `#171D18`, card `#202720`, border `#455347`, mint `#79CDA4`, text
 `#F3F0E7`, secondary text `#C2C9BF`, and dark text over the CTA `#102219`.
 
 - Shelf layout: below 1200px the cards are a horizontal carousel with
-  scroll snapping (`w-[min(92%,23rem)]`, bleeding to the shelf edges); from
-  1200px they sit three in one row, with no horizontal scroll.
+  scroll snapping (`w-[min(92%,23rem)]`, bleeding to the shelf edges), one dot
+  per card below the track, like the home shelves; from 1200px they sit three
+  in one row, with no horizontal scroll and no dots.
 - Card: compact and horizontal at every width: a 96px 2:3 cover on the left
   (112px from 1200px) and the text column on the right; padding `--space-3` and
   gap `--space-3` on mobile, `--space-4` from 1200px, radius `--radius-md`, 1px
-  border. From 1200px the cards stretch to the same height, with the footer at
-  the bottom.
+  border. The cards stretch to the same height at every width, with the footer
+  at the bottom.
 - Cover: `object-fit: contain` (the whole catalog image, never cropped). There
   is no favorites feature, so the card has no bookmark control.
 - Text: mint uppercase caption for up to two genres (area as fallback), wrapping
