@@ -76,17 +76,18 @@ Shelf: "Parecidos com os que você escolheu"  (similar titles to the chosen book
   (`ai-suggestions-service.ts`) with `excludeIds`: the books already suggested in
   the session and the ones in "Escolhidos para você" (at most 60). The answer is
   exactly 3 books, one from each shelf in the shelf order (`kind`).
-  They are shown as `AiSuggestionCard`, a compact horizontal dark card: a 112px
-  2:3 cover (catalog image shown whole) on the left, then category in mint
-  uppercase (genres or area, allowed to wrap), serif title, author and year, and
-  a short narrative hook in serif with a small mint sparkle. The AI writes the
-  hook from the synopsis in the same recommendation call; when it did not provide
-  one, the card uses a short excerpt of the catalog synopsis. The generic "you
-  liked X" reason is not shown. The footer aligns the availability badge and the
-  text link "Ver livro".
-  The title link covers the whole card. Below 1200px the cards scroll
-  horizontally (snap), with one dot per card and equal heights; from 1200px the
-  three cards sit in one row.
+  They are shown as `AiSuggestionCard`. On mobile the dark card is vertical:
+  category, a 76%-wide 2:3 cover (catalog image shown whole) with the same
+  "Explorar" badge as the shelf cards, a smaller serif title, author/year plus the
+  availability badge, and a short narrative hook in serif with a small mint
+  sparkle. There is no "Ver livro" button on mobile. From 1200px the card is
+  horizontal: a 112px cover on the left and the text on the right, with the
+  footer aligning the availability badge and the "Ver livro" text link. The AI
+  writes the hook from the synopsis in the same recommendation call; when it did
+  not provide one, the card uses a short excerpt of the catalog synopsis. The
+  generic "you liked X" reason is not shown. The title link covers the whole
+  card. Below 1200px the cards scroll horizontally (snap), with one dot per card
+  and equal heights; from 1200px the three cards sit in one row.
 - Then the button becomes "Outras sugestões". `source: "rules"` (AI down) does
   not add a shelf, because it would repeat the rule-based shelves: show a short
   notice instead. Empty answer and 429 also become short notices.

@@ -1,40 +1,57 @@
 <!--
-  Card compacto de uma sugestão da IA: capa em miniatura à esquerda, categoria,
-  título, autoria e um trecho da sinopse. O rodapé alinha a disponibilidade e o
-  atalho "Ver livro". O título cobre o card inteiro como área de clique.
+  Card compacto de uma sugestão da IA. No mobile: categoria, capa com o selo
+  "Explorar", título, autoria/ano/status e o gancho. No desktop, a capa fica à
+  esquerda e o texto à direita, com o rodapé de disponibilidade e "Ver livro".
+  O título cobre o card inteiro como área de clique.
 -->
 <template>
   <article class="rec-card">
+    <p
+      v-if="category"
+      class="rec-card__category"
+    >
+      {{ category }}
+    </p>
+
     <div class="rec-card__cover">
       <BookCover
         :book="item.book"
         decorative
         contain
       />
+      <span
+        class="rec-card__explore"
+        aria-hidden="true"
+      >
+        <span>{{ t('common.exploreBook') }}</span>
+        <IconArrowUpRight class="rec-card__explore-icon" />
+      </span>
     </div>
 
     <div class="rec-card__body">
-      <p
-        v-if="category"
-        class="rec-card__category"
-      >
-        {{ category }}
-      </p>
       <h3 class="rec-card__title">
         <RouterLink
           :to="`/books/${item.book.id}`"
           class="rec-card__link"
         >
           {{ item.book.title }}
-          <span class="sr-only"> — {{ t('home.ai.viewBook') }}</span>
+          <span class="sr-only"> — {{ t('common.exploreBook') }}</span>
         </RouterLink>
       </h3>
-      <p
-        v-if="meta"
-        class="rec-card__meta"
-      >
-        {{ meta }}
-      </p>
+
+      <div class="rec-card__meta-row">
+        <p
+          v-if="meta"
+          class="rec-card__meta"
+        >
+          {{ meta }}
+        </p>
+        <AvailabilityBadge
+          class="rec-card__status-inline"
+          :book="item.book"
+          compact
+        />
+      </div>
 
       <div
         v-if="hook"
@@ -73,6 +90,7 @@ import { useI18n } from 'vue-i18n'
 import AvailabilityBadge from '../../../components/AvailabilityBadge.vue'
 import BookCover from '../../../components/BookCover.vue'
 import IconArrowRight from '../../../components/icons/IconArrowRight.vue'
+import IconArrowUpRight from '../../../components/icons/IconArrowUpRight.vue'
 import IconSparkle from '../../../components/icons/IconSparkle.vue'
 import { formatAuthors, synopsisHook } from '../../../lib/catalog-format'
 import type { AiSuggestion } from '../models/ai-suggestions'
@@ -124,8 +142,8 @@ const hook = computed(
 <style scoped>
 .rec-card {
   position: relative;
-  display: grid;
-  grid-template-columns: 96px minmax(0, 1fr);
+  display: flex;
+  flex-direction: column;
   gap: var(--space-3);
   width: 100%;
   height: 100%;
@@ -134,18 +152,6 @@ const hook = computed(
   border-radius: var(--radius-md);
   background: var(--color-surface);
   color: var(--color-text);
-}
-
-.rec-card__cover {
-  align-self: center;
-  min-width: 0;
-}
-
-.rec-card__body {
-  display: flex;
-  min-width: 0;
-  height: 100%;
-  flex-direction: column;
 }
 
 .rec-card__category {
@@ -158,11 +164,49 @@ const hook = computed(
   text-transform: uppercase;
 }
 
+.rec-card__cover {
+  position: relative;
+  width: min(76%, 240px);
+  min-width: 0;
+  margin-inline: auto;
+}
+
+.rec-card__explore {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 28px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  background: #f6f2e9;
+  color: var(--palette-green-900);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  line-height: 1;
+  box-shadow: var(--shadow-md);
+}
+
+.rec-card__explore-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.rec-card__body {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
 .rec-card__title {
-  margin: var(--space-1) 0 0;
+  margin: 0;
   color: var(--color-text);
   font-family: var(--font-display);
-  font-size: var(--text-h3);
+  font-size: var(--text-body);
   font-weight: 700;
   line-height: 1.25;
   overflow-wrap: anywhere;
@@ -181,8 +225,16 @@ const hook = computed(
   border-radius: inherit;
 }
 
+.rec-card__meta-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+}
+
 .rec-card__meta {
-  margin: var(--space-1) 0 0;
+  min-width: 0;
+  margin: 0;
   overflow: hidden;
   color: var(--color-text-muted);
   font-size: var(--text-caption);
@@ -190,11 +242,16 @@ const hook = computed(
   white-space: nowrap;
 }
 
+.rec-card__status-inline {
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
 .rec-card__hook-row {
   display: flex;
   align-items: flex-start;
   gap: var(--space-1);
-  margin-top: var(--space-2);
+  margin-top: var(--space-1);
 }
 
 .rec-card__hook-icon {
@@ -216,13 +273,89 @@ const hook = computed(
 }
 
 .rec-card__footer {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-2);
-  margin-top: auto;
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--color-border);
+  display: none;
+}
+
+@media (max-width: 1199px) {
+  /* O selo ocupa a faixa superior da capa gerada, como nos cards das estantes. */
+  .rec-card__cover :deep(.book-cover__face) {
+    padding-top: 40px;
+  }
+
+  /* A capa maior não precisa de uma tipografia interna tão grande. */
+  .rec-card__cover :deep(.book-cover__title) {
+    font-size: max(9cqi, 0.75rem);
+  }
+
+  .rec-card__cover :deep(.book-cover__author) {
+    font-size: max(5cqi, 0.5rem);
+  }
+}
+
+@media (min-width: 1200px) {
+  .rec-card {
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      'cover category'
+      'cover body';
+    gap: 0;
+    column-gap: var(--space-4);
+    padding: var(--space-4);
+  }
+
+  .rec-card__category {
+    grid-area: category;
+  }
+
+  .rec-card__cover {
+    grid-area: cover;
+    align-self: center;
+    width: 100%;
+    margin-inline: 0;
+  }
+
+  .rec-card__explore {
+    display: none;
+  }
+
+  .rec-card__body {
+    grid-area: body;
+    height: 100%;
+    gap: 0;
+  }
+
+  .rec-card__title {
+    margin-top: var(--space-1);
+    font-size: var(--text-h3);
+  }
+
+  .rec-card__meta-row {
+    display: block;
+  }
+
+  .rec-card__meta {
+    margin-top: var(--space-1);
+  }
+
+  .rec-card__status-inline {
+    display: none;
+  }
+
+  .rec-card__hook-row {
+    margin-top: var(--space-2);
+  }
+
+  .rec-card__footer {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-2);
+    margin-top: auto;
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--color-border);
+  }
 }
 
 .rec-card__availability {
@@ -244,14 +377,6 @@ const hook = computed(
 .rec-card__arrow {
   width: 16px;
   height: 16px;
-}
-
-@media (min-width: 1200px) {
-  .rec-card {
-    grid-template-columns: 112px minmax(0, 1fr);
-    gap: var(--space-4);
-    padding: var(--space-4);
-  }
 }
 
 /* O foco do link é desenhado no card inteiro, que é a área clicável real. */
