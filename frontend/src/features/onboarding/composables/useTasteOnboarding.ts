@@ -31,11 +31,16 @@ import {
 import {
   CANDIDATE_LIMIT,
   getOnboardingCandidates,
+  getSimilarCandidates,
+  SIMILAR_CANDIDATE_LIMIT,
   STUDY_CANDIDATE_LIMIT,
   type CandidateInterests,
 } from '../services/onboarding-service'
 
 type LoadStatus = 'loading' | 'ready' | 'error'
+
+/** Mesmo limite de exclusão da API: ids já vistos que o próximo lote evita. */
+const CANDIDATE_EXCLUSION_LIMIT = 60
 
 /** Etapas do onboarding: o mural por gênero e o mural opcional de curso ou área. */
 export type OnboardingStep = 'genres' | 'areas'
@@ -47,7 +52,8 @@ export type OnboardingStep = 'genres' | 'areas'
  *
  * Cada recorte é buscado uma vez e guardado; mudar áreas ou cursos descarta a
  * mistura "Todos" do primeiro mural e os candidatos do segundo. Títulos já
- * escolhidos continuam à vista, mesmo fora do recorte atual.
+ * escolhidos continuam à vista, mesmo fora do recorte atual, e cada escolha
+ * carrega alguns títulos parecidos sem substituir o restante da parede.
  *
  * O rascunho só vira preferência salva em `finish()`, que deduz os gêneros dos
  * títulos obrigatórios; sair no meio do fluxo não altera as preferências existentes.
@@ -77,6 +83,9 @@ export function useTasteOnboarding(step: Ref<OnboardingStep>) {
   // troca a semente e sorteia outro lote dentro dos melhores de cada grupo.
   const genreSeed = ref<number | null>(null)
   const genreCandidates = ref(new Map<string, Book[]>())
+  // Títulos já mostrados neste mural: o lote seguinte os evita e só repete se o
+  // grupo for pequeno demais para completar a parede.
+  const genreSeenIds = ref<string[]>([])
   const genreCandidatesStatus = ref<LoadStatus>('loading')
   const genreMoreError = ref(false)
 
@@ -88,9 +97,16 @@ export function useTasteOnboarding(step: Ref<OnboardingStep>) {
   )
   const studySeed = ref<number | null>(null)
   const studyCandidatesByKey = ref(new Map<string, Book[]>())
+  const studySeenIds = ref<string[]>([])
   const studyCandidatesStatus = ref<LoadStatus>('loading')
   const studyMoreError = ref(false)
   const studyKey = computed(() => `${mixKey.value}@${studySeed.value ?? 'relevance'}`)
+
+  // Semelhantes de cada livro escolhido; a parede usa no máximo
+  // `SIMILAR_CANDIDATE_LIMIT` e prioriza o escolhido mais recente.
+  const similarByBook = ref(new Map<string, Book[]>())
+  const similarControllers = new Map<string, AbortController>()
+  const similarPending = new Set<string>()
 
   /** Chave do recorte do mural de gêneros, que também depende da semente. */
   function genreKey(filter: CandidateFilter): string {
@@ -102,34 +118,113 @@ export function useTasteOnboarding(step: Ref<OnboardingStep>) {
   const studyCount = computed(() => draft.value.studyBookIds.length)
   const isStudyFull = computed(() => !canChooseStudyBook(draft.value))
 
+  /** Ids de todos os títulos já escolhidos nos dois murais. */
+  function selectedBookIds(): string[] {
+    return [...draft.value.seedBookIds, ...draft.value.studyBookIds]
+  }
+
+  /** Exclusão do próximo lote: os escolhidos primeiro, depois os já mostrados. */
+  function onboardingExclusions(seenIds: readonly string[]): string[] {
+    return [...new Set([...selectedBookIds(), ...seenIds])].slice(0, CANDIDATE_EXCLUSION_LIMIT)
+  }
+
+  /** Guarda os ids de um lote para o próximo pedido não repetir. */
+  function rememberSeen(seenIds: readonly string[], loaded: readonly Book[]): string[] {
+    return [...new Set([...seenIds, ...loaded.map((book) => book.id)])].slice(-CANDIDATE_EXCLUSION_LIMIT)
+  }
+
+  /** Semelhantes dos escolhidos, no máximo `SIMILAR_CANDIDATE_LIMIT`, do mais recente ao mais antigo. */
+  function similarBooks(): Book[] {
+    const picked: Book[] = []
+    const seen = new Set<string>()
+    for (const bookId of [...selectedBookIds()].reverse()) {
+      for (const book of similarByBook.value.get(bookId) ?? []) {
+        if (seen.has(book.id)) {
+          continue
+        }
+        seen.add(book.id)
+        picked.push(book)
+        if (picked.length >= SIMILAR_CANDIDATE_LIMIT) {
+          return picked
+        }
+      }
+    }
+    return picked
+  }
+
+  /** Garante que os títulos escolhidos nunca saiam da parede por causa do limite. */
+  function keepSelected(books: Book[], selectedIds: readonly string[]): Book[] {
+    const wanted = new Set(selectedIds)
+    const visible = books.slice(0, CANDIDATE_LIMIT)
+    const visibleIds = new Set(visible.map((book) => book.id))
+    for (const bookId of selectedIds) {
+      if (visibleIds.has(bookId)) {
+        continue
+      }
+      const book = selectedBooks.value.find((item) => item.id === bookId)
+      if (book) {
+        visible.push(book)
+        visibleIds.add(book.id)
+      }
+    }
+    while (visible.length > CANDIDATE_LIMIT) {
+      let removable = -1
+      for (let index = visible.length - 1; index >= 0; index -= 1) {
+        const book = visible[index]
+        if (book && !wanted.has(book.id)) {
+          removable = index
+          break
+        }
+      }
+      if (removable < 0) {
+        break
+      }
+      visible.splice(removable, 1)
+    }
+    return visible
+  }
+
   /**
    * Títulos do mural por gênero, no máximo `CANDIDATE_LIMIT`. Escolhidos de outro
    * recorte vêm primeiro e ocupam o lugar dos últimos candidatos, para continuarem
    * à vista; os que já estão no recorte ficam no lugar, sem pular para o topo ao
-   * serem tocados.
+   * serem tocados. Os semelhantes dos escolhidos entram logo depois deles.
    */
   const genreVisibleBooks = computed(() => {
     const candidates = genreCandidates.value.get(genreKey(activeFilter.value)) ?? []
     const candidateIds = new Set(candidates.map((book) => book.id))
+    const similar = similarBooks()
+    const similarIds = new Set(similar.map((book) => book.id))
     const kept = selectedBooks.value.filter(
-      (book) => draft.value.seedBookIds.includes(book.id) && !candidateIds.has(book.id),
+      (book) =>
+        draft.value.seedBookIds.includes(book.id) &&
+        !candidateIds.has(book.id) &&
+        !similarIds.has(book.id),
     )
-    return [...kept, ...candidates].slice(0, CANDIDATE_LIMIT)
+    const rest = candidates.filter((book) => !similarIds.has(book.id))
+    return keepSelected([...kept, ...similar, ...rest], draft.value.seedBookIds)
   })
 
   /**
    * Títulos do mural de curso ou área: os opcionais já escolhidos vêm primeiro e
-   * os obrigatórios saem da lista, porque já fazem parte do perfil.
+   * os obrigatórios saem da lista, porque já fazem parte do perfil. Os semelhantes
+   * dos escolhidos entram logo depois.
    */
   const studyVisibleBooks = computed(() => {
     const requiredIds = new Set(draft.value.seedBookIds)
     const candidates = (studyCandidatesByKey.value.get(studyKey.value) ?? [])
       .filter((book) => !requiredIds.has(book.id))
     const candidateIds = new Set(candidates.map((book) => book.id))
+    const similar = similarBooks()
+    const similarIds = new Set(similar.map((book) => book.id))
     const kept = selectedBooks.value.filter(
-      (book) => draft.value.studyBookIds.includes(book.id) && !candidateIds.has(book.id),
+      (book) =>
+        draft.value.studyBookIds.includes(book.id) &&
+        !candidateIds.has(book.id) &&
+        !similarIds.has(book.id),
     )
-    return [...kept, ...candidates].slice(0, CANDIDATE_LIMIT)
+    const rest = candidates.filter((book) => !similarIds.has(book.id))
+    return keepSelected([...kept, ...similar, ...rest], draft.value.studyBookIds)
   })
 
   // Pré-preenche com as preferências salvas, ignorando ids que saíram do acervo.
@@ -181,15 +276,54 @@ export function useTasteOnboarding(step: Ref<OnboardingStep>) {
     }
   }
 
+  /**
+   * Carrega os semelhantes de um livro escolhido, sem mexer nos demais
+   * candidatos do mural. Falhas e cancelamentos são silenciosos: a parede segue
+   * com o recorte atual.
+   */
+  async function loadSimilar(bookId: string): Promise<void> {
+    if (similarByBook.value.has(bookId) || similarPending.has(bookId)) {
+      return
+    }
+    similarPending.add(bookId)
+    const controller = new AbortController()
+    similarControllers.set(bookId, controller)
+    const visibleIds = new Set([
+      ...selectedBookIds(),
+      ...genreSeenIds.value,
+      ...studySeenIds.value,
+      ...genreVisibleBooks.value.map((book) => book.id),
+      ...studyVisibleBooks.value.map((book) => book.id),
+      ...([...similarByBook.value.values()].flat().map((book) => book.id)),
+    ])
+    try {
+      const loaded = await getSimilarCandidates(
+        bookId,
+        [...visibleIds].slice(0, CANDIDATE_EXCLUSION_LIMIT),
+        controller.signal,
+      )
+      similarByBook.value = new Map(similarByBook.value).set(bookId, loaded)
+    } catch (error) {
+      if (!isCancel(error)) {
+        // Sem semelhantes, a parede continua com os candidatos do recorte.
+      }
+    } finally {
+      similarPending.delete(bookId)
+      similarControllers.delete(bookId)
+    }
+  }
+
   /** O que a API recebe para cada recorte do mural por gênero. */
   function genreInterestsFor(filter: CandidateFilter): CandidateInterests {
+    const excludeIds = onboardingExclusions(genreSeenIds.value)
     if (filter.kind === 'genre') {
-      return { genreIds: [filter.id], areaIds: [], courseIds: [] }
+      return { genreIds: [filter.id], areaIds: [], courseIds: [], excludeIds }
     }
     return {
       genreIds: genres.value.map((genre) => genre.id),
       areaIds: draft.value.areaIds,
       courseIds: draft.value.courseIds,
+      excludeIds,
     }
   }
 
@@ -214,6 +348,7 @@ export function useTasteOnboarding(step: Ref<OnboardingStep>) {
         genreSeed.value ?? undefined,
       )
       genreCandidates.value = new Map(genreCandidates.value).set(key, loaded)
+      genreSeenIds.value = rememberSeen(genreSeenIds.value, loaded)
       genreCandidatesStatus.value = 'ready'
       genreMoreError.value = false
       return true
@@ -239,12 +374,18 @@ export function useTasteOnboarding(step: Ref<OnboardingStep>) {
     studyCandidatesStatus.value = 'loading'
     try {
       const loaded = await getOnboardingCandidates(
-        { genreIds: [], areaIds: draft.value.areaIds, courseIds: draft.value.courseIds },
+        {
+          genreIds: [],
+          areaIds: draft.value.areaIds,
+          courseIds: draft.value.courseIds,
+          excludeIds: onboardingExclusions(studySeenIds.value),
+        },
         studyController.signal,
         STUDY_CANDIDATE_LIMIT,
         studySeed.value ?? undefined,
       )
       studyCandidatesByKey.value = new Map(studyCandidatesByKey.value).set(key, loaded)
+      studySeenIds.value = rememberSeen(studySeenIds.value, loaded)
       studyCandidatesStatus.value = 'ready'
       studyMoreError.value = false
       return true
@@ -355,6 +496,9 @@ export function useTasteOnboarding(step: Ref<OnboardingStep>) {
     }
     rememberBook(bookId)
     draft.value = { ...draft.value, seedBookIds: toggleValue(draft.value.seedBookIds, bookId) }
+    if (!isSelected) {
+      void loadSimilar(bookId)
+    }
   }
 
   /** Alterna um título opcional do mural de curso ou área. */
@@ -370,6 +514,9 @@ export function useTasteOnboarding(step: Ref<OnboardingStep>) {
     draft.value = {
       ...draft.value,
       studyBookIds: toggleValue(draft.value.studyBookIds, bookId),
+    }
+    if (!isSelected) {
+      void loadSimilar(bookId)
     }
   }
 
@@ -425,6 +572,9 @@ export function useTasteOnboarding(step: Ref<OnboardingStep>) {
   onUnmounted(() => {
     genreController?.abort()
     studyController?.abort()
+    for (const controller of similarControllers.values()) {
+      controller.abort()
+    }
   })
 
   return {
