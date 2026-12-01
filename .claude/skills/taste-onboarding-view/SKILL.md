@@ -34,14 +34,17 @@ focus it (it has `tabindex="-1"`), which also brings the page to the top.
   gênero para ver mais de cada estilo."
 - Filter chips (`CandidateFilters.vue`): "Todos" and each literary genre. One
   active at a time; horizontal scroll on mobile, wrap at `md`+.
-  - "Todos" mixes every genre plus the chosen areas and courses.
+  - "Todos" mixes every literary genre. Course and area books are not part of
+    this wall: they belong to the optional next step.
   - All come from `getOnboardingCandidates` (`GET /api/recommendations/candidates`
-    with `genre`, `area`, `course`, `limit=12`).
-  - Each filter is fetched once and kept; changing areas or courses drops the
-    stored "Todos" mix. A new request cancels the previous one.
+    with `genre` and `limit=12`; no `area` or `course`).
+  - Each filter is fetched once and kept; changing areas or courses does not
+    change this wall. A new request cancels the previous one.
   - The request sends `exclude` with the ids already shown in this wall. The API
     prefers unseen titles and only repeats them when the group is too small to
-    fill the 12.
+    fill the 12. The fallback never completes the wall with course/area titles.
+  - Only titles with at least one literary genre are displayed; the frontend also
+    filters the candidates by the active genre, as a safety net.
 - Entry card for the optional stage, where the old "Curso ou área de estudo" row
   was: a `primary-soft` card with a library icon, eyebrow "Opcional", title
   "Livros do seu curso ou área", helper "Escolha até 3 títulos a mais para as
@@ -55,7 +58,8 @@ focus it (it has `tabindex="-1"`), which also brings the page to the top.
   - Choosing a title loads up to 2 similar titles (`GET
     /api/recommendations/candidates/similar`) and shows them next to the chosen
     ones, without replacing the rest of the wall. The similar request excludes
-    the chosen titles and everything already visible.
+    the chosen titles and everything already visible, and on this wall it sends
+    `genre` so only literary titles of the current genre come back.
   - When 3 are picked, the other cards become `aria-disabled` and dimmed.
   - Loading without titles shows cover skeletons; errors have a retry.
   - "Ver outras sugestões" below the wall sends a new `shuffleSeed`: the API
@@ -90,8 +94,9 @@ focus it (it has `tabindex="-1"`), which also brings the page to the top.
     `course`, no genre, `limit=15` (3 extra for the excluded required titles) and
     `exclude` with the titles already shown.
   - One list per selection mix, cached; a new mix cancels the previous request.
-  - Choosing an optional title also loads up to 2 similar titles, like the genre
-    wall, and keeps the chosen ones visible.
+  - Choosing an optional title also loads up to 2 similar titles and keeps the
+    chosen ones visible. This wall has no literary restriction: course and area
+    titles are expected here.
 - Sticky action bar: three dots and "Opcional · N de 3 livros escolhidos", or the
   missing genre titles in red if the visitor arrived early. The only action
   returns to the genre wall, keeping the draft: "Voltar" when nothing was chosen

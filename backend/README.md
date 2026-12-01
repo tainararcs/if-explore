@@ -117,8 +117,8 @@ Respostas em camelCase, ausentes como `null`, listas paginadas como
 | `GET /api/books/{id}/catalog` | Redireciona para a ficha no catálogo oficial |
 | `GET /api/books/{id}/explanation` | Explicação simplificada gerada por IA |
 | `POST /api/recommendations` | Prateleiras da home (dos seus gêneros, escolhidos para você, parecidos com os escolhidos); `shuffleSeed` sorteia entre os melhores de cada uma |
-| `GET /api/recommendations/candidates` | Títulos para o onboarding (`genre`, `area`, `course`, `limit`, `shuffleSeed`, `exclude`): gêneros e áreas alternados, começando por um gênero; `shuffleSeed` sorteia entre uma janela maior de cada grupo, e `exclude` evita os títulos já mostrados |
-| `GET /api/recommendations/candidates/similar` | Até `limit` títulos parecidos com o livro `book`, sem ele nem os ids de `exclude` |
+| `GET /api/recommendations/candidates` | Títulos para o onboarding (`genre`, `area`, `course`, `limit`, `shuffleSeed`, `exclude`): gêneros e áreas alternados, começando por um gênero; com `genre`, só completa com títulos desses gêneros; `shuffleSeed` sorteia entre uma janela maior de cada grupo, e `exclude` evita os títulos já mostrados |
+| `GET /api/recommendations/candidates/similar` | Até `limit` títulos parecidos com o livro `book`, sem ele nem os ids de `exclude`; com `genre`, só devolve títulos literários desses gêneros |
 | `POST /api/recommendations/ai` | 3 títulos escolhidos pela IA para o perfil, um de cada prateleira da home, com um gancho narrativo de cada um |
 | `GET /api/status` | Tamanho do acervo e últimas sincronizações |
 

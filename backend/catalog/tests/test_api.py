@@ -409,6 +409,19 @@ class RecommendationTests(ApiTestCase):
         self.assertEqual(self.get(
             "/api/recommendations/candidates/similar?book=naoexiste"), [])
 
+    def test_similar_respects_literary_genres(self) -> None:
+        self.give_genre("romance", PYTHON_BOOK)
+        url = "/api/recommendations/candidates/similar?book=%s&genre=romance" % PYTHON_BOOK
+        self.assertNotIn(DJANGO_BOOK, [book["id"] for book in self.get(url)])
+        self.give_genre("romance", DJANGO_BOOK)
+        self.assertEqual([book["id"] for book in self.get(url)][0], DJANGO_BOOK)
+
+    def test_genre_candidates_do_not_fill_with_course_or_area_titles(self) -> None:
+        self.give_genre("romance", PYTHON_BOOK)
+        ids = [book["id"] for book in self.get(
+            "/api/recommendations/candidates?genre=romance&limit=4")]
+        self.assertEqual(ids, [PYTHON_BOOK])
+
 
 class StatusTests(ApiTestCase):
     def test_status(self) -> None:

@@ -403,6 +403,12 @@ def onboarding_candidates(area_ids: Sequence[str], course_ids: Sequence[str], li
     areas = list(dict.fromkeys([*area_ids, *course_areas]))
     excluded = set(exclude_ids)
     rng = None if shuffle_seed is None else random.Random(shuffle_seed)
+    # O mural por gênero não completa a parede com títulos de curso/área: só
+    # entram livros que tenham ao menos um dos gêneros pedidos.
+    fallback = recommendable()
+    if genres:
+        fallback = fallback.filter(Exists(Book.genres.through.objects.filter(
+            book_id=OuterRef("pk"), literarygenre_id__in=genres)))
     ids: list[str] = []
     if genres or areas:
         per_group = math.ceil(limit / (len(genres) + len(areas)))
@@ -430,24 +436,28 @@ def onboarding_candidates(area_ids: Sequence[str], course_ids: Sequence[str], li
     if len(ids) < limit:
         # Primeiro os títulos ainda não vistos; depois, se o acervo/gênero for
         # pequeno, os repetidos, para o mural continuar com o tamanho esperado.
-        ids = _extend_with(ids, recommendable().exclude(id__in=ids).exclude(id__in=excluded),
+        ids = _extend_with(ids, fallback.exclude(id__in=ids).exclude(id__in=excluded),
                            limit - len(ids), rng)
     if len(ids) < limit:
-        ids = _extend_with(ids, recommendable().exclude(id__in=ids), limit - len(ids), rng)
+        ids = _extend_with(ids, fallback.exclude(id__in=ids), limit - len(ids), rng)
     return ids
 
 
 def onboarding_similar(book_id: str, limit: int = ONBOARDING_SIMILAR_PICKS,
-                       exclude_ids: Sequence[str] = ()) -> list[str]:
+                       exclude_ids: Sequence[str] = (),
+                       genre_ids: Sequence[str] = ()) -> list[str]:
     """Títulos parecidos com um livro escolhido no onboarding.
 
     Usa a mesma afinidade das leituras relacionadas e tenta variar o autor entre
-    os poucos escolhidos. O próprio livro e `exclude_ids` nunca voltam.
+    os poucos escolhidos. O próprio livro e `exclude_ids` nunca voltam. Com
+    `genre_ids`, só entram livros literários desses gêneros: o mural por gênero
+    não mistura títulos de curso ou área.
 
     Args:
         book_id: Livro escolhido pelo visitante.
         limit: Quantos semelhantes devolver.
         exclude_ids: Livros que já estão à vista ou não devem voltar.
+        genre_ids: Gêneros aceitos nos semelhantes; vazio aceita qualquer título.
 
     Returns:
         Até `limit` ids; vazio quando o livro não existe, está inativo ou não tem
@@ -459,4 +469,8 @@ def onboarding_similar(book_id: str, limit: int = ONBOARDING_SIMILAR_PICKS,
     excluded = set(exclude_ids) | {book_id}
     ranked = [candidate_id for candidate_id, _ in affinity_ranking(
         book, min_score=1, limit=ONBOARDING_SIMILAR_WINDOW) if candidate_id not in excluded]
+    if genre_ids:
+        allowed = set(Book.genres.through.objects.filter(
+            book_id__in=ranked, literarygenre_id__in=genre_ids).values_list("book_id", flat=True))
+        ranked = [book_id for book_id in ranked if book_id in allowed]
     return _limit_authors(ranked, limit, max_per_author=1)

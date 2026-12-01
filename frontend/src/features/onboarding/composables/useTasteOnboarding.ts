@@ -50,10 +50,10 @@ export type OnboardingStep = 'genres' | 'areas'
  * títulos obrigatórios, e o mural opcional de curso ou área, com até três títulos
  * a mais.
  *
- * Cada recorte é buscado uma vez e guardado; mudar áreas ou cursos descarta a
- * mistura "Todos" do primeiro mural e os candidatos do segundo. Títulos já
- * escolhidos continuam à vista, mesmo fora do recorte atual, e cada escolha
- * carrega alguns títulos parecidos sem substituir o restante da parede.
+ * Cada recorte é buscado uma vez e guardado; o mural por gênero só mostra livros
+ * literários, e áreas e cursos ficam para o mural opcional. Títulos já escolhidos
+ * continuam à vista, mesmo fora do recorte atual, e cada escolha carrega alguns
+ * títulos parecidos sem substituir o restante da parede.
  *
  * O rascunho só vira preferência salva em `finish()`, que deduz os gêneros dos
  * títulos obrigatórios; sair no meio do fluxo não altera as preferências existentes.
@@ -152,6 +152,28 @@ export function useTasteOnboarding(step: Ref<OnboardingStep>) {
     return picked
   }
 
+  /** No mural por gênero, só entram livros literários do gênero em exibição. */
+  function matchesGenre(book: Book): boolean {
+    if (step.value !== 'genres') {
+      return true
+    }
+    if (activeFilter.value.kind === 'genre') {
+      return book.genreIds.includes(activeFilter.value.id)
+    }
+    return book.genreIds.length > 0
+  }
+
+  /** Gêneros aceitos nos semelhantes: os do recorte ou todos, no mural por gênero. */
+  function similarGenreIds(): string[] {
+    if (step.value !== 'genres') {
+      return []
+    }
+    if (activeFilter.value.kind === 'genre') {
+      return [activeFilter.value.id]
+    }
+    return genres.value.map((genre) => genre.id)
+  }
+
   /** Garante que os títulos escolhidos nunca saiam da parede por causa do limite. */
   function keepSelected(books: Book[], selectedIds: readonly string[]): Book[] {
     const wanted = new Set(selectedIds)
@@ -191,9 +213,10 @@ export function useTasteOnboarding(step: Ref<OnboardingStep>) {
    * serem tocados. Os semelhantes dos escolhidos entram logo depois deles.
    */
   const genreVisibleBooks = computed(() => {
-    const candidates = genreCandidates.value.get(genreKey(activeFilter.value)) ?? []
+    const candidates = (genreCandidates.value.get(genreKey(activeFilter.value)) ?? [])
+      .filter(matchesGenre)
     const candidateIds = new Set(candidates.map((book) => book.id))
-    const similar = similarBooks()
+    const similar = similarBooks().filter(matchesGenre)
     const similarIds = new Set(similar.map((book) => book.id))
     const kept = selectedBooks.value.filter(
       (book) =>
@@ -300,6 +323,7 @@ export function useTasteOnboarding(step: Ref<OnboardingStep>) {
       const loaded = await getSimilarCandidates(
         bookId,
         [...visibleIds].slice(0, CANDIDATE_EXCLUSION_LIMIT),
+        similarGenreIds(),
         controller.signal,
       )
       similarByBook.value = new Map(similarByBook.value).set(bookId, loaded)
@@ -319,10 +343,12 @@ export function useTasteOnboarding(step: Ref<OnboardingStep>) {
     if (filter.kind === 'genre') {
       return { genreIds: [filter.id], areaIds: [], courseIds: [], excludeIds }
     }
+    // "Todos" mistura os gêneros literários; curso e área ficam para a etapa
+    // opcional, para o mural por gênero não mostrar títulos técnicos.
     return {
       genreIds: genres.value.map((genre) => genre.id),
-      areaIds: draft.value.areaIds,
-      courseIds: draft.value.courseIds,
+      areaIds: [],
+      courseIds: [],
       excludeIds,
     }
   }
@@ -442,18 +468,6 @@ export function useTasteOnboarding(step: Ref<OnboardingStep>) {
     activeFilter.value = filter
   }
 
-  /** Esquece a mistura "Todos", de qualquer semente: ela depende das áreas e cursos. */
-  function forgetMixedCandidates(): void {
-    const prefix = `${filterKey(ALL_CANDIDATES)}@`
-    const next = new Map(genreCandidates.value)
-    for (const key of next.keys()) {
-      if (key.startsWith(prefix)) {
-        next.delete(key)
-      }
-    }
-    genreCandidates.value = next
-  }
-
   function toggleArea(areaId: string): void {
     studyMoreError.value = false
     const areaIds = toggleValue(draft.value.areaIds, areaId)
@@ -546,20 +560,13 @@ export function useTasteOnboarding(step: Ref<OnboardingStep>) {
     return true
   }
 
-  // Busca o recorte atual quando as opções terminam de carregar, a cada troca de
-  // recorte e quando áreas ou cursos mudam (a mistura guardada deixa de valer).
-  // Fora da etapa de gêneros, só descarta a mistura: o mural não está à vista.
-  watch(
-    [status, step, activeFilter, mixKey],
-    ([loadStatus, currentStep, , mix], [, , , previousMix]) => {
-      if (mix !== previousMix) {
-        forgetMixedCandidates()
-      }
-      if (loadStatus === 'ready' && currentStep === 'genres') {
-        void loadGenreCandidates()
-      }
-    },
-  )
+  // Busca o recorte atual quando as opções terminam de carregar e a cada troca
+  // de recorte. Áreas e cursos só valem para o mural opcional.
+  watch([status, step, activeFilter], ([loadStatus, currentStep]) => {
+    if (loadStatus === 'ready' && currentStep === 'genres') {
+      void loadGenreCandidates()
+    }
+  })
 
   // O mural de curso ou área só busca ao entrar na etapa; a mistura mudou ou a
   // etapa foi aberta de novo, e o recorte ainda não está guardado.

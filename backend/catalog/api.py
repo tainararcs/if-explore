@@ -226,9 +226,10 @@ def get_similar_candidates(
                        description="Quantos semelhantes devolver."),
     exclude: list[str] = Query([], max_length=recommendations.MAX_ONBOARDING_EXCLUDED,
                                description="Títulos já à vista; não devem voltar."),
+    genre: list[str] = Query([], description="Gêneros aceitos; vazio aceita qualquer título."),
 ) -> list[BookSummaryOut]:
     """Títulos parecidos com um livro escolhido no onboarding."""
-    return _summaries(recommendations.onboarding_similar(book, limit, exclude))
+    return _summaries(recommendations.onboarding_similar(book, limit, exclude, genre))
 
 
 # ---- descoberta com IA

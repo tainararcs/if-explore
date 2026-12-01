@@ -63,6 +63,7 @@ export async function getOnboardingCandidates(
  *
  * @param bookId - Livro escolhido pelo visitante.
  * @param excludeIds - Títulos já à vista, que não devem se repetir.
+ * @param genreIds - Gêneros aceitos; vazio aceita qualquer título.
  * @param signal - Cancela a requisição quando o mural muda de novo.
  * @param limit - Quantos semelhantes pedir.
  * @returns Até `limit` títulos parecidos, na ordem de afinidade.
@@ -70,11 +71,12 @@ export async function getOnboardingCandidates(
 export async function getSimilarCandidates(
   bookId: string,
   excludeIds: readonly string[],
+  genreIds: readonly string[],
   signal?: AbortSignal,
   limit = SIMILAR_CANDIDATE_LIMIT,
 ): Promise<Book[]> {
   const { data } = await http.get<unknown>('/recommendations/candidates/similar', {
-    params: { book: bookId, exclude: excludeIds, limit },
+    params: { book: bookId, exclude: excludeIds, genre: genreIds, limit },
     signal,
   })
   return list(data, 'similar', parseBook)
