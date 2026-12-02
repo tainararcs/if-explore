@@ -111,6 +111,7 @@ class GeminiClient:
             "generationConfig": generation_config,
         }
         data = self._post(json.dumps(body).encode("utf-8"))
+        _log_usage(data, self.model)
         return _parse_answer(data)
 
     def _post(self, payload: bytes) -> object:
@@ -133,6 +134,20 @@ class GeminiClient:
             return json.loads(raw)
         except ValueError as error:
             raise GeminiInvalidResponseError("corpo da resposta não é JSON") from error
+
+
+def _log_usage(data: object, model: str) -> None:
+    """Registra só as contagens de tokens da chamada, para acompanhar o custo.
+
+    Nem o prompt nem a resposta vão para o log; só os números informados pelo
+    Gemini em `usageMetadata`.
+    """
+    usage = data.get("usageMetadata") if isinstance(data, dict) else None
+    if not isinstance(usage, dict):
+        return
+    logger.info("gemini %s: entrada %s, saída %s, raciocínio %s", model,
+                usage.get("promptTokenCount"), usage.get("candidatesTokenCount"),
+                usage.get("thoughtsTokenCount", 0))
 
 
 def _parse_answer(data: object) -> object:

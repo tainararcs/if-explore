@@ -304,3 +304,16 @@ class PureRulesTests(SimpleTestCase):
         config = json.loads(post.call_args.args[0])["generationConfig"]
         self.assertEqual(config["maxOutputTokens"], gemini.MAX_OUTPUT_TOKENS)
         self.assertEqual(config["thinkingConfig"], {"thinkingLevel": "MINIMAL"})
+
+    def test_usage_counts_are_logged_without_the_content(self) -> None:
+        client = gemini.GeminiClient("key", "gemini-3.5-flash-lite", 1)
+        answer = {
+            "usageMetadata": {"promptTokenCount": 10, "candidatesTokenCount": 5, "thoughtsTokenCount": 2},
+            "candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": "{}"}]}}],
+        }
+        with patch.object(gemini.GeminiClient, "_post", return_value=answer), \
+                self.assertLogs("catalog.services.gemini", level="INFO") as logs:
+            client.generate_json("sistema", "SEGREDO", {"type": "OBJECT"})
+        self.assertIn("entrada 10", logs.output[0])
+        self.assertIn("saída 5", logs.output[0])
+        self.assertNotIn("SEGREDO", logs.output[0])
