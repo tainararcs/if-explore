@@ -290,3 +290,17 @@ class PureRulesTests(SimpleTestCase):
     def test_client_without_key_never_calls(self) -> None:
         with self.assertRaises(gemini.GeminiUnavailableError):
             gemini.GeminiClient("", "model", 1).generate_json("s", "p", {})
+
+    def test_thinking_is_pinned_by_model_family(self) -> None:
+        self.assertEqual(gemini.thinking_config("gemini-3.5-flash-lite"), {"thinkingLevel": "MINIMAL"})
+        self.assertEqual(gemini.thinking_config("gemini-2.5-flash-lite"), {"thinkingBudget": 0})
+        self.assertEqual(gemini.thinking_config("gemini-2.0-flash"), {})
+
+    def test_request_caps_thinking_and_output(self) -> None:
+        client = gemini.GeminiClient("key", "gemini-3.5-flash-lite", 1)
+        answer = {"candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": '{"ok": true}'}]}}]}
+        with patch.object(gemini.GeminiClient, "_post", return_value=answer) as post:
+            self.assertEqual(client.generate_json("s", "p", {"type": "OBJECT"}), {"ok": True})
+        config = json.loads(post.call_args.args[0])["generationConfig"]
+        self.assertEqual(config["maxOutputTokens"], gemini.MAX_OUTPUT_TOKENS)
+        self.assertEqual(config["thinkingConfig"], {"thinkingLevel": "MINIMAL"})
