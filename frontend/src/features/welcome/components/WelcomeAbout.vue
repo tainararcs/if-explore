@@ -22,7 +22,7 @@
           <p class="text-[1.0625rem] leading-relaxed">
             {{ t('welcome.about.description') }}
           </p>
-          <p class="mt-4 text-text-muted">
+          <p class="mt-4 text-[1.0625rem] leading-relaxed">
             {{ t('welcome.about.audience') }}
           </p>
           <RouterLink
