@@ -209,9 +209,27 @@ def get_candidates(
     shuffleSeed: int | None = Query(None, ge=0, le=2**31 - 1,
                                     description="Sorteia a ordem entre os melhores de cada grupo; a mesma semente "
                                                 "dá a mesma lista."),
+    exclude: list[str] = Query([], max_length=recommendations.MAX_ONBOARDING_EXCLUDED,
+                               description="Títulos já mostrados; ficam para o fim se o grupo for pequeno."),
 ) -> list[BookSummaryOut]:
     """Títulos para o visitante escolher no onboarding."""
-    return _summaries(recommendations.onboarding_candidates(area, course, limit, genre, shuffleSeed))
+    return _summaries(recommendations.onboarding_candidates(area, course, limit, genre, shuffleSeed, exclude))
+
+
+@router.get("/recommendations/candidates/similar", response=list[BookSummaryOut], by_alias=True,
+            tags=["recomendações"])
+def get_similar_candidates(
+    request: HttpRequest,
+    book: str = Query(..., max_length=Book._meta.get_field("id").max_length,
+                      description="Livro escolhido no onboarding."),
+    limit: int = Query(recommendations.ONBOARDING_SIMILAR_PICKS, ge=1, le=6,
+                       description="Quantos semelhantes devolver."),
+    exclude: list[str] = Query([], max_length=recommendations.MAX_ONBOARDING_EXCLUDED,
+                               description="Títulos já à vista; não devem voltar."),
+    genre: list[str] = Query([], description="Gêneros aceitos; vazio aceita qualquer título."),
+) -> list[BookSummaryOut]:
+    """Títulos parecidos com um livro escolhido no onboarding."""
+    return _summaries(recommendations.onboarding_similar(book, limit, exclude, genre))
 
 
 # ---- descoberta com IA

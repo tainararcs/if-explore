@@ -3,6 +3,7 @@ disponibilidade ao vivo usa uma Library falsa."""
 
 import datetime as dt
 import json
+import random
 from typing import Any
 from unittest.mock import patch
 
@@ -10,7 +11,7 @@ from django.db import OperationalError
 from django.test import TestCase
 from django.utils import timezone
 
-from catalog.models import Book, CopyStatus
+from catalog.models import Author, Book, BookAuthor, CopyStatus
 from catalog.services import recommendations
 from catalog.services.sync import apply_snapshot
 from phl_client import LibraryConnectionError
@@ -362,6 +363,64 @@ class RecommendationTests(ApiTestCase):
         first = [b["id"] for b in self.get(url)]
         self.assertEqual(len(first), 2)
         self.assertEqual([b["id"] for b in self.get(url)], first)
+
+    def test_candidates_skip_titles_already_shown(self) -> None:
+        first = [b["id"] for b in self.get("/api/recommendations/candidates?limit=4")]
+        second = [b["id"] for b in self.get(
+            "/api/recommendations/candidates?limit=4&exclude=%s" % first[0])]
+        self.assertNotIn(first[0], second)
+        self.get("/api/recommendations/candidates?" + "&".join(
+            "exclude=%d" % index for index in range(61)), status=422)
+
+    def test_candidates_limit_author_repetition(self) -> None:
+        shared = Author.objects.create(name="AUTOR REPETIDO", normalized_name="autor repetido")
+        others = [Author.objects.create(name="OUTRO AUTOR %d" % index,
+                                        normalized_name="outro autor %d" % index)
+                  for index in range(8)]
+        now = timezone.now()
+        for index, author in enumerate([shared] * 6 + others):
+            book = Book.objects.create(
+                id="%s-%02d" % ("a" if author is shared else "z", index),
+                title="Livro %02d" % index, document_type="Livro", copies_total=1,
+                copy_status=CopyStatus.AVAILABLE, synced_at=now,
+            )
+            BookAuthor.objects.create(book=book, author=author, position=0)
+            book.genres.add("romance")
+        candidates = self.get("/api/recommendations/candidates?genre=romance&limit=10")
+        self.assertEqual(len(candidates), 10)
+        repeated = sum(1 for book in candidates if "AUTOR REPETIDO" in book["authors"])
+        self.assertEqual(repeated, 2)
+
+    def test_onboarding_window_grows_for_small_groups(self) -> None:
+        self.assertEqual(recommendations._onboarding_window(1, None), recommendations.ONBOARDING_MIN_WINDOW)
+        self.assertEqual(recommendations._onboarding_window(
+            1, random.Random(1)), recommendations.ONBOARDING_MIN_WINDOW)
+        self.assertGreater(recommendations._onboarding_window(
+            12, random.Random(1)), recommendations.ONBOARDING_MIN_WINDOW)
+
+    def test_similar_candidates_from_a_chosen_book(self) -> None:
+        url = "/api/recommendations/candidates/similar?book=%s&limit=2" % PYTHON_BOOK
+        ids = [book["id"] for book in self.get(url)]
+        self.assertEqual(ids[0], DJANGO_BOOK)
+        self.assertNotIn(PYTHON_BOOK, ids)
+        self.assertLessEqual(len(ids), 2)
+        excluded = self.get(url + "&exclude=%s" % DJANGO_BOOK)
+        self.assertNotIn(DJANGO_BOOK, [book["id"] for book in excluded])
+        self.assertEqual(self.get(
+            "/api/recommendations/candidates/similar?book=naoexiste"), [])
+
+    def test_similar_respects_literary_genres(self) -> None:
+        self.give_genre("romance", PYTHON_BOOK)
+        url = "/api/recommendations/candidates/similar?book=%s&genre=romance" % PYTHON_BOOK
+        self.assertNotIn(DJANGO_BOOK, [book["id"] for book in self.get(url)])
+        self.give_genre("romance", DJANGO_BOOK)
+        self.assertEqual([book["id"] for book in self.get(url)][0], DJANGO_BOOK)
+
+    def test_genre_candidates_do_not_fill_with_course_or_area_titles(self) -> None:
+        self.give_genre("romance", PYTHON_BOOK)
+        ids = [book["id"] for book in self.get(
+            "/api/recommendations/candidates?genre=romance&limit=4")]
+        self.assertEqual(ids, [PYTHON_BOOK])
 
 
 class StatusTests(ApiTestCase):
