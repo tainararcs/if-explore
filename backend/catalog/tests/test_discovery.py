@@ -158,6 +158,8 @@ class DiscoveryApiTests(GeminiTestCase):
         self.assertNotIn("motivo", array["items"]["properties"])
         self.assertIn("exatamente um livro de cada grupo", discovery.DISCOVERY_SYSTEM)
         self.assertIn("não mencione áreas", discovery.DISCOVERY_SYSTEM)
+        self.assertIn("uma única frase", discovery.DISCOVERY_SYSTEM)
+        self.assertIn(f"{discovery.HOOK_CHARS} caracteres", discovery.DISCOVERY_SYSTEM)
 
     def test_more_suggestions_exclude_the_ones_already_shown(self) -> None:
         fake = self.use(FakeGemini(enabled=False))
