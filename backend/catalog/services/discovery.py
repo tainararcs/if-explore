@@ -38,12 +38,13 @@ Source = Literal["ai", "rules"]
 # A prateleira da IA tem sempre este número de livros (um por prateleira da home)
 # quando o acervo tem candidatos suficientes.
 PICKS = len(SHELF_KINDS)
-# Candidatos de cada prateleira enviados à IA.
-GROUP_CANDIDATES = 12
+# Candidatos de cada prateleira enviados à IA: o maior custo da chamada. A ordem
+# já vem das regras, então poucos bastam para escolher o melhor de cada prateleira.
+GROUP_CANDIDATES = 6
 # Livros já mostrados que um novo pedido ("outras sugestões") pode excluir.
 MAX_EXCLUDED = 60
-MAX_SUBJECTS = 8
-SYNOPSIS_CHARS = 400
+MAX_SUBJECTS = 5
+SYNOPSIS_CHARS = 300
 HOOK_CHARS = 140
 MESSAGE_CHARS = 200
 EXPLANATION_CHARS = 700
