@@ -158,6 +158,8 @@ class DiscoveryApiTests(GeminiTestCase):
         self.assertNotIn("motivo", array["items"]["properties"])
         self.assertIn("exatamente um livro de cada grupo", discovery.DISCOVERY_SYSTEM)
         self.assertIn("não mencione áreas", discovery.DISCOVERY_SYSTEM)
+        self.assertIn("uma única frase", discovery.DISCOVERY_SYSTEM)
+        self.assertIn(f"{discovery.HOOK_CHARS} caracteres", discovery.DISCOVERY_SYSTEM)
 
     def test_more_suggestions_exclude_the_ones_already_shown(self) -> None:
         fake = self.use(FakeGemini(enabled=False))
@@ -288,3 +290,30 @@ class PureRulesTests(SimpleTestCase):
     def test_client_without_key_never_calls(self) -> None:
         with self.assertRaises(gemini.GeminiUnavailableError):
             gemini.GeminiClient("", "model", 1).generate_json("s", "p", {})
+
+    def test_thinking_is_pinned_by_model_family(self) -> None:
+        self.assertEqual(gemini.thinking_config("gemini-3.5-flash-lite"), {"thinkingLevel": "MINIMAL"})
+        self.assertEqual(gemini.thinking_config("gemini-2.5-flash-lite"), {"thinkingBudget": 0})
+        self.assertEqual(gemini.thinking_config("gemini-2.0-flash"), {})
+
+    def test_request_caps_thinking_and_output(self) -> None:
+        client = gemini.GeminiClient("key", "gemini-3.5-flash-lite", 1)
+        answer = {"candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": '{"ok": true}'}]}}]}
+        with patch.object(gemini.GeminiClient, "_post", return_value=answer) as post:
+            self.assertEqual(client.generate_json("s", "p", {"type": "OBJECT"}), {"ok": True})
+        config = json.loads(post.call_args.args[0])["generationConfig"]
+        self.assertEqual(config["maxOutputTokens"], gemini.MAX_OUTPUT_TOKENS)
+        self.assertEqual(config["thinkingConfig"], {"thinkingLevel": "MINIMAL"})
+
+    def test_usage_counts_are_logged_without_the_content(self) -> None:
+        client = gemini.GeminiClient("key", "gemini-3.5-flash-lite", 1)
+        answer = {
+            "usageMetadata": {"promptTokenCount": 10, "candidatesTokenCount": 5, "thoughtsTokenCount": 2},
+            "candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": "{}"}]}}],
+        }
+        with patch.object(gemini.GeminiClient, "_post", return_value=answer), \
+                self.assertLogs("catalog.services.gemini", level="INFO") as logs:
+            client.generate_json("sistema", "SEGREDO", {"type": "OBJECT"})
+        self.assertIn("entrada 10", logs.output[0])
+        self.assertIn("saída 5", logs.output[0])
+        self.assertNotIn("SEGREDO", logs.output[0])

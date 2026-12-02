@@ -21,9 +21,30 @@ logger = logging.getLogger(__name__)
 
 API_URL = "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent"
 # Inclui o "raciocínio" dos modelos que pensam antes de responder; com pouco
-# espaço a resposta é cortada (MAX_TOKENS).
-MAX_OUTPUT_TOKENS = 8192
+# espaço a resposta é cortada (MAX_TOKENS). As respostas daqui são curtas.
+MAX_OUTPUT_TOKENS = 2048
 TEMPERATURE = 0.3
+
+
+def thinking_config(model: str) -> dict[str, object]:
+    """Trava o raciocínio no mínimo suportado pelo modelo escolhido.
+
+    O raciocínio é cobrado como saída, e estas tarefas (escolher e escrever
+    poucas frases) não precisam dele. O campo depende da família do modelo:
+    Gemini 3+ usa `thinkingLevel`; 2.5 usa `thinkingBudget`; famílias sem
+    raciocínio ficam sem a configuração, que nelas seria um erro.
+
+    Args:
+        model: Id do modelo configurado.
+
+    Returns:
+        O `thinkingConfig` a enviar, vazio quando o modelo não suporta raciocínio.
+    """
+    if model.startswith("gemini-3"):
+        return {"thinkingLevel": "MINIMAL"}
+    if model.startswith("gemini-2.5"):
+        return {"thinkingBudget": 0}
+    return {}
 
 
 class GeminiError(Exception):
@@ -75,17 +96,22 @@ class GeminiClient:
         """
         if not self.enabled:
             raise GeminiUnavailableError("GEMINI_API_KEY não configurada")
+        generation_config: dict[str, object] = {
+            "responseMimeType": "application/json",
+            "responseSchema": schema,
+            "temperature": TEMPERATURE,
+            "maxOutputTokens": MAX_OUTPUT_TOKENS,
+        }
+        thinking = thinking_config(self.model)
+        if thinking:
+            generation_config["thinkingConfig"] = thinking
         body = {
             "systemInstruction": {"parts": [{"text": system}]},
             "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-            "generationConfig": {
-                "responseMimeType": "application/json",
-                "responseSchema": schema,
-                "temperature": TEMPERATURE,
-                "maxOutputTokens": MAX_OUTPUT_TOKENS,
-            },
+            "generationConfig": generation_config,
         }
         data = self._post(json.dumps(body).encode("utf-8"))
+        _log_usage(data, self.model)
         return _parse_answer(data)
 
     def _post(self, payload: bytes) -> object:
@@ -108,6 +134,20 @@ class GeminiClient:
             return json.loads(raw)
         except ValueError as error:
             raise GeminiInvalidResponseError("corpo da resposta não é JSON") from error
+
+
+def _log_usage(data: object, model: str) -> None:
+    """Registra só as contagens de tokens da chamada, para acompanhar o custo.
+
+    Nem o prompt nem a resposta vão para o log; só os números informados pelo
+    Gemini em `usageMetadata`.
+    """
+    usage = data.get("usageMetadata") if isinstance(data, dict) else None
+    if not isinstance(usage, dict):
+        return
+    logger.info("gemini %s: entrada %s, saída %s, raciocínio %s", model,
+                usage.get("promptTokenCount"), usage.get("candidatesTokenCount"),
+                usage.get("thoughtsTokenCount", 0))
 
 
 def _parse_answer(data: object) -> object:

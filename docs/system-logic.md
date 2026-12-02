@@ -71,8 +71,8 @@ Regras gerais:
 O cálculo fica em [discovery.py](../backend/catalog/services/discovery.py), e a rota é `POST /api/recommendations/ai`.
 
 - **Na home:** uma prateleira em destaque no topo. O visitante clica em "Pedir sugestões à IA" e recebe **3 livros, um de cada prateleira**, em cards compactos com a capa, os gêneros, o título, a autoria e um gancho narrativo curto, escrito pela IA a partir da sinopse. Na seleção por regras, o card usa um trecho da própria sinopse; o motivo genérico "como você gostou de..." não é exibido.
-- **Candidatos:** até 12 por prateleira, saídos do acervo local, sem repetir o que já está em "Escolhidos para você" nem as sugestões anteriores. A IA só escolhe e explica; nunca busca no catálogo nem inventa títulos.
-- **Privacidade:** a IA recebe só o perfil anônimo (nomes das áreas, cursos e gêneros e os títulos escolhidos). Nenhum id vai para ela, e nada é gravado nem registrado em log.
+- **Candidatos:** até 6 por prateleira, saídos do acervo local, sem repetir o que já está em "Escolhidos para você" nem as sugestões anteriores. São poucos porque a ordem já vem das regras e cada ficha enviada à IA custa tokens. A IA só escolhe e explica; nunca busca no catálogo nem inventa títulos.
+- **Privacidade:** a IA recebe só o perfil anônimo (nomes das áreas, cursos e gêneros e os títulos escolhidos). Nenhum id vai para ela, e nenhum conteúdo é gravado nem registrado em log (só as contagens de tokens da chamada).
 - **Falhas:** se a IA errar um grupo, entra o primeiro candidato daquela prateleira, sem gancho. Se a IA estiver fora do ar, a home mostra um aviso em vez de uma prateleira repetida.
 - **Custo:** 1 chamada ao Gemini por clique. A prateleira fica guardada na sessão, então voltar à home não gera chamada nova.
 
