@@ -14,12 +14,6 @@
         <h1 class="mt-2">
           {{ t('home.title') }}
         </h1>
-        <p
-          v-if="areaList"
-          class="mt-2 max-w-[60ch] text-text-muted"
-        >
-          {{ t('home.basis', { areas: areaList }) }}
-        </p>
       </div>
 
       <fieldset
@@ -184,12 +178,6 @@ onMounted(async () => {
     genreNames.value = new Map(genres.value.map((genre) => [genre.id, genre.name]))
   }
 })
-
-const areaList = computed(() =>
-  new Intl.ListFormat('pt-BR', { type: 'conjunction' }).format(
-    areas.value.map((area) => area.name),
-  ),
-)
 
 const byActiveArea = (areaId: string | null) => activeAreaId.value === null || areaId === activeAreaId.value
 

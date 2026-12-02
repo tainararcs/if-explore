@@ -26,7 +26,6 @@ placeholder `HomeView.vue`.
 ```
 AppHeader (sticky): [BrandMark] IF Explore   [Para você] [Catálogo completo]   [☰ menu]
 Greeting eyebrow + serif h1: "Suas recomendações"
-Short line: "Com base em <área 1>, <área 2> e nos títulos que você escolheu."
 Area filter chips (horizontal scroll at base): Todas · <selected areas>
 AI shelf: "Sugestões da IA"                  (button first; then editorial book cards)
 Shelf: "Dos seus gêneros"                    (chosen literary genres, interleaved)

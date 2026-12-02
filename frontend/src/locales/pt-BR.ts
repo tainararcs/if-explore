@@ -192,7 +192,6 @@ export const ptBR = {
   home: {
     eyebrow: 'Para você',
     title: 'Suas recomendações',
-    basis: 'Com base em {areas} e nos títulos que você escolheu.',
     filterLegend: 'Filtrar por área',
     allAreas: 'Todas',
     loading: 'Carregando recomendações…',
