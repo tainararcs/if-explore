@@ -69,8 +69,9 @@ Shelf: "Parecidos com os que você escolheu"  (similar titles to the chosen book
 ## 5. AI shelf ("Sugestões da IA")
 
 - Featured panel at the top, before the shelves. Before any request it shows a
-  short invitation, the primary button "Pedir sugestões à IA", and a note on
-  what is sent (the anonymous profile only).
+  short invitation, the primary button "Pedir sugestões à IA" (full width below
+  `sm`, inline from there), and a note on what is sent (the anonymous profile
+  only).
 - The button posts the saved preferences to `POST /api/recommendations/ai`
   (`ai-suggestions-service.ts`) with `excludeIds`: the books already suggested in
   the session and the ones in "Escolhidos para você" (at most 60). The answer is

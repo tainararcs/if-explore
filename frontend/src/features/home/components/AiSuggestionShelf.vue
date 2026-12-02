@@ -45,12 +45,12 @@
       v-if="status === 'idle'"
       class="mt-3 flex flex-col items-start gap-4"
     >
-      <p class="m-0 max-w-[65ch]">
+      <p class="m-0 text-text-muted">
         {{ t('home.ai.lead') }}
       </p>
       <button
         type="button"
-        class="button button--primary"
+        class="button button--primary w-full sm:w-auto"
         @click="emit('request')"
       >
         <IconSparkle
@@ -59,7 +59,7 @@
         />
         {{ t('home.ai.request') }}
       </button>
-      <p class="m-0 max-w-[65ch] text-caption text-text-muted">
+      <p class="m-0 text-caption text-text-muted">
         {{ t('home.ai.privacy') }}
       </p>
     </div>
