@@ -1,10 +1,10 @@
 <!--
   Cabeçalho da aplicação: a marca leva às boas-vindas; a navegação principal mostra
   as duas formas de achar um livro, "Para você" (recomendações) e "Catálogo completo"
-  (todo o acervo, com busca e filtros), como abas; o menu de três linhas reúne preferências, tema e "Sobre".
-  A partir de 600px as abas ficam centralizadas na mesma linha; abaixo disso ocupam
-  uma segunda linha, de largura total, sempre visível. Em modo foco (onboarding) as
-  abas saem e ficam só a marca e o menu.
+  (todo o acervo, com busca e filtros); o menu de três linhas reúne preferências, tema e "Sobre".
+  A partir de 600px as abas ficam centralizadas na mesma linha; abaixo disso saem do
+  cabeçalho e viram as primeiras opções do menu. Em modo foco (onboarding) as abas
+  saem e ficam só a marca e o menu.
 -->
 <template>
   <header
@@ -12,7 +12,7 @@
     :class="sticky ? 'sticky top-0' : 'relative'"
   >
     <!--
-      Celular: marca e menu na primeira linha, abas na segunda.
+      Celular: só marca e menu (as abas ficam dentro do menu).
       A partir de 600px: três colunas, com as abas no centro.
     -->
     <div class="container grid grid-cols-[1fr_auto] items-center gap-x-2 sm:min-h-(--header-height) sm:grid-cols-[1fr_auto_1fr] sm:gap-x-4">
@@ -28,10 +28,9 @@
       <nav
         v-if="!focus"
         :aria-label="t('common.nav.label')"
-        class="col-span-2 row-start-2 pb-3 sm:col-span-1 sm:col-start-2 sm:row-start-1 sm:pb-0"
+        class="hidden sm:col-start-2 sm:row-start-1 sm:block"
       >
-        <!-- No celular, as duas abas dividem um trilho de largura total. -->
-        <ul class="m-0 grid list-none grid-cols-2 gap-1 rounded-pill bg-surface-muted p-1 sm:flex sm:bg-transparent sm:p-0">
+        <ul class="m-0 flex list-none gap-1 p-0">
           <li
             v-for="tab in tabs"
             :key="tab.id"
@@ -49,7 +48,7 @@
               -->
               <a
                 :href="href"
-                class="relative flex min-h-11 items-center justify-center whitespace-nowrap rounded-pill px-4 text-small font-semibold text-text-muted no-underline hover:text-text sm:hover:bg-surface-muted aria-[current=page]:text-on-primary"
+                class="relative flex min-h-11 items-center justify-center whitespace-nowrap rounded-pill px-4 text-small font-semibold text-text-muted no-underline hover:bg-surface-muted hover:text-text aria-[current=page]:text-on-primary"
                 :aria-current="tab.isCurrent ? 'page' : undefined"
                 @click="navigate"
               >
@@ -76,20 +75,20 @@
         alinhando o ícone à margem como a marca à esquerda.
       -->
       <div class="-me-2.5 justify-self-end sm:col-start-3 sm:row-start-1">
-        <HeaderMenu />
+        <HeaderMenu :nav-tabs="focus ? [] : tabs" />
       </div>
     </div>
   </header>
 </template>
 
 <script setup lang="ts">
-import { computed, type Component } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute, type RouteLocationRaw } from 'vue-router'
+import { useRoute } from 'vue-router'
 import { useReadingPreferences } from '../composables/useReadingPreferences'
 import { tabIndexOf } from '../lib/tab-transition'
 import BrandMark from './BrandMark.vue'
-import HeaderMenu from './HeaderMenu.vue'
+import HeaderMenu, { type HeaderTab } from './HeaderMenu.vue'
 import IconLibrary from './icons/IconLibrary.vue'
 import IconSearch from './icons/IconSearch.vue'
 
@@ -98,14 +97,6 @@ interface Props {
   sticky?: boolean
   /** Modo foco: esconde as abas de navegação para a pessoa concluir uma tarefa. */
   focus?: boolean
-}
-
-interface HeaderTab {
-  id: string
-  label: string
-  icon: Component
-  to: RouteLocationRaw
-  isCurrent: boolean
 }
 
 withDefaults(defineProps<Props>(), {

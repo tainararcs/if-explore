@@ -171,6 +171,22 @@
     color-scheme: dark;
   }
 
+  /*
+    Celular: texto um pouco menor (cerca de 1px nos corpos), para caber mais conteúdo
+    por tela. Só a escala tipográfica muda; espaçamentos e alvos de toque ficam iguais.
+  */
+  @media (max-width: 599.98px) {
+    :root {
+      --text-display: 2rem;
+      --text-h1: 1.625rem;
+      --text-h2: 1.3125rem;
+      --text-h3: 1.0625rem;
+      --text-body: 0.9375rem;
+      --text-small: 0.8125rem;
+      --text-caption: 0.6875rem;
+    }
+  }
+
   @media (min-width: 600px) {
     :root {
       --gutter: 24px;

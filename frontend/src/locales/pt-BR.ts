@@ -29,9 +29,7 @@ export const ptBR = {
     scrollToTop: 'Voltar ao início da página',
     footer: {
       description:
-        'Recomendações de leitura a partir do acervo da Biblioteca Roberval Cardoso, de acordo com a sua área de estudo e o seu gosto.',
-      disclaimer:
-        'O IF Explore não substitui o catálogo oficial: empréstimos e reservas continuam no sistema da biblioteca.',
+        'Recomendações de leitura a partir do acervo da Biblioteca Roberval Cardoso, de acordo com o seu gosto.',
       library: 'Biblioteca',
       hours: 'Funcionamento: {hours}',
       catalog: 'Catálogo oficial',
@@ -131,7 +129,7 @@ export const ptBR = {
       description:
         'O IF Explore transforma a busca por livros em uma experiência de descoberta. Explore títulos da Biblioteca Roberval Cardoso e encontre caminhos de leitura que combinam com seus interesses.',
       audience:
-        'Uma iniciativa de extensão do IF Sudeste MG – Campus Barbacena, aberta a estudantes, servidores e à comunidade externa. O catálogo oficial continua sendo o lugar para consultar empréstimos e reservas.',
+        'Uma iniciativa de extensão do IF Sudeste MG – Campus Barbacena, aberta a estudantes, servidores e à comunidade externa. Empréstimos e reservas continuam no sistema da biblioteca.',
       action: 'Começar a descobrir',
       discovery: {
         title: 'Descubra além do que já conhece',
