@@ -1,6 +1,8 @@
 <!--
   Menu do cabeçalho, aberto pelo botão de três linhas: ajustar (ou definir) as
-  preferências de leitura, alternar o tema escuro e ir para "Sobre".
+  preferências de leitura, alternar o tema escuro e ir para "Sobre". Abaixo de
+  600px começa pelas abas do cabeçalho ("Para você" e "Catálogo completo"), que
+  nessa largura não aparecem na barra.
   É um painel de divulgação (botão com aria-expanded), não um menu ARIA: os itens
   são links e uma chave comuns, navegáveis com Tab. Fecha ao navegar, com Esc
   (o foco volta ao botão), com um toque fora ou quando o foco sai do painel.
@@ -37,7 +39,25 @@
       class="absolute top-full right-0 mt-2 w-[min(18rem,calc(100vw-2*var(--gutter)))] rounded-md border border-border bg-surface p-1 shadow-md"
     >
       <ul class="m-0 flex list-none flex-col p-0">
-        <li>
+        <li
+          v-for="tab in navTabs"
+          :key="tab.id"
+          class="sm:hidden"
+        >
+          <RouterLink
+            :to="tab.to"
+            class="flex min-h-11 items-center gap-3 rounded-sm px-3 text-small font-semibold text-text no-underline hover:bg-surface-muted hover:text-text aria-[current=page]:bg-surface-muted"
+            :aria-current="tab.isCurrent ? 'page' : undefined"
+            @click="isOpen = false"
+          >
+            <component
+              :is="tab.icon"
+              class="size-5 shrink-0 text-primary"
+            />
+            {{ tab.label }}
+          </RouterLink>
+        </li>
+        <li :class="{ 'mt-1 border-t border-border pt-1 sm:mt-0 sm:border-t-0 sm:pt-0': navTabs.length > 0 }">
           <RouterLink
             :to="hasPreferences ? '/onboarding?step=areas' : '/onboarding'"
             class="flex min-h-11 items-center gap-3 rounded-sm px-3 text-small font-semibold text-text no-underline hover:bg-surface-muted hover:text-text"
@@ -66,15 +86,33 @@
 </template>
 
 <script setup lang="ts">
-import { ref, useId, useTemplateRef, watch } from 'vue'
+import { ref, useId, useTemplateRef, watch, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute } from 'vue-router'
+import { useRoute, type RouteLocationRaw } from 'vue-router'
 import { useReadingPreferences } from '../composables/useReadingPreferences'
 import IconAdjustments from './icons/IconAdjustments.vue'
 import IconClose from './icons/IconClose.vue'
 import IconInfo from './icons/IconInfo.vue'
 import IconMenu from './icons/IconMenu.vue'
 import ThemeToggle from './ThemeToggle.vue'
+
+/** Aba de navegação principal do cabeçalho. */
+export interface HeaderTab {
+  id: string
+  label: string
+  icon: Component
+  to: RouteLocationRaw
+  isCurrent: boolean
+}
+
+interface Props {
+  /** Abas do cabeçalho, repetidas no topo do menu abaixo de 600px. Vazio em modo foco. */
+  navTabs?: HeaderTab[]
+}
+
+withDefaults(defineProps<Props>(), {
+  navTabs: () => [],
+})
 
 const { t } = useI18n()
 const route = useRoute()

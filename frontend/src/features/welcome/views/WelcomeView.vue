@@ -5,18 +5,23 @@
 
     <!-- As capas giradas do leque não podem gerar rolagem horizontal. -->
     <main class="flex-1 overflow-x-clip">
+      <!--
+        Abaixo de 900px a introdução vira `contents`: seus filhos entram direto na grade
+        e o leque de capas (decorativo) sobe para logo abaixo do título, antes do texto
+        e dos botões. A partir de 900px, texto e leque ficam lado a lado.
+      -->
       <section
-        class="container grid gap-12 pt-8 pb-12 md:min-h-[min(100dvh-var(--header-height),720px)] md:grid-cols-[minmax(0,560px)_minmax(0,1fr)] md:items-center md:py-16"
+        class="container grid pt-6 pb-12 md:min-h-[min(100dvh-var(--header-height),720px)] md:grid-cols-[minmax(0,560px)_minmax(0,1fr)] md:items-center md:gap-12 md:py-16"
         aria-labelledby="welcome-title"
       >
-        <div class="welcome__intro flex flex-col items-start">
+        <div class="welcome__intro contents md:flex md:flex-col md:items-start">
           <!-- Filete abaixo do sobretítulo, como no moodboard. -->
           <p class="eyebrow after:mt-4 after:block after:h-px after:w-12 after:bg-primary after:content-['']">
             {{ t('welcome.eyebrow') }}
           </p>
           <h1
             id="welcome-title"
-            class="mt-4 text-display leading-[1.05]"
+            class="mt-4 text-display leading-[1.05] max-md:mb-6"
           >
             <Translation
               keypath="welcome.title"
@@ -27,11 +32,11 @@
               </template>
             </Translation>
           </h1>
-          <p class="mt-6 max-w-[52ch] text-[1.0625rem] text-text-muted">
+          <p class="mt-6 max-w-[52ch] text-body text-text-muted max-md:order-1 md:text-[1.0625rem]">
             {{ t('welcome.lead') }}
           </p>
 
-          <div class="mt-8 flex flex-col gap-3 self-stretch sm:flex-row sm:flex-wrap sm:self-start">
+          <div class="mt-8 flex flex-col gap-3 self-stretch max-md:order-1 sm:flex-row sm:flex-wrap md:self-start">
             <template v-if="hasPreferences">
               <RouterLink
                 class="button button--primary"
@@ -57,7 +62,7 @@
             </RouterLink>
           </div>
 
-          <p class="mt-4 text-small text-text-muted">
+          <p class="mt-4 text-small text-text-muted max-md:order-1">
             {{ t('welcome.privacy') }}
           </p>
         </div>
