@@ -10,3 +10,5 @@ htmlcov/
 *.sqlite3-*
 .env
 staticfiles/
+# O snapshot é baixado do asset da release no build, não copiado do contexto.
+catalog-frozen.db*

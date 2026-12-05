@@ -19,3 +19,7 @@ htmlcov/
 
 # Arquivos estáticos coletados (collectstatic)
 staticfiles/
+
+# Snapshot congelado do deploy (gerado por scripts/prepare_snapshot.py)
+catalog-frozen.db
+catalog-frozen.db.gz

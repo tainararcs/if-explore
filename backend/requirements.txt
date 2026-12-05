@@ -6,3 +6,5 @@ django-cors-headers==4.9.0
 python-dotenv==1.2.4
 # Base de fusos horários para o zoneinfo no Windows (no Linux vem do sistema).
 tzdata==2026.6; sys_platform == "win32"
+# Servidor WSGI do deploy congelado (Dockerfile.prod).
+gunicorn==27.0.1

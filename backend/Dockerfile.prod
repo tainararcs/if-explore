@@ -1,0 +1,39 @@
+# Imagem de produção do teste SUS: API Django com o acervo congelado no build.
+#
+# O SQLite vem de uma release pública do GitHub e é gravado em /data no build.
+# O Render Free não tem disco persistente: o que for escrito em /data em tempo
+# de execução se perde em restart ou spin-down. Isso é aceitável aqui porque o
+# acervo é um retrato congelado; o cache de explicações pode ser refeito.
+#
+# CATALOG_URL pode ser definida como variável de ambiente do serviço: o Render a
+# converte em build arg, e o download passa a vir do asset da release indicada.
+FROM python:3.14-slim
+
+ARG CATALOG_URL=https://github.com/tainararcs/if-explore/releases/download/catalog-2026-12-05/catalog-frozen.db.gz
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    SQLITE_PATH=/data/db.sqlite3 \
+    DJANGO_DEBUG=false
+
+WORKDIR /app
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY . .
+
+# O banco fica fora de /app para o código continuar somente leitura; /data é o
+# único diretório com escrita liberada para o usuário da aplicação.
+RUN mkdir -p /data \
+    && python -c "import gzip, os, urllib.request; data = urllib.request.urlopen(os.environ['CATALOG_URL'], timeout=180).read(); open('/data/db.sqlite3', 'wb').write(gzip.decompress(data))" \
+    && DJANGO_DEBUG=true python manage.py migrate --noinput \
+    && DJANGO_DEBUG=true python manage.py check \
+    && useradd --create-home --uid 10001 app \
+    && chown -R app:app /data
+
+USER app
+
+EXPOSE 10000
+
+CMD ["sh", "-c", "exec gunicorn config.wsgi:application --bind 0.0.0.0:${PORT:-10000} --worker-class gthread --workers 1 --threads 4 --timeout 60 --access-logfile -"]

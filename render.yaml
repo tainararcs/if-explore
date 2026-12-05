@@ -1,0 +1,43 @@
+# Blueprint do deploy congelado do teste SUS (Render Free).
+#
+# O serviço é Docker: o banco vem do asset da release indicada em CATALOG_URL e
+# é incorporado na imagem (ver backend/Dockerfile.prod). Não há sincronização
+# durante a coleta, e o auto-deploy fica desligado para o snapshot não mudar.
+services:
+  - type: web
+    name: if-explore-api
+    runtime: docker
+    plan: free
+    region: virginia
+    rootDir: backend
+    dockerfilePath: ./Dockerfile.prod
+    healthCheckPath: /api/status
+    autoDeployTrigger: 'off'
+    envVars:
+      # Build arg: asset do snapshot congelado. Troque a data ao gerar outro.
+      - key: CATALOG_URL
+        value: https://github.com/tainararcs/if-explore/releases/download/catalog-2026-12-05/catalog-frozen.db.gz
+      - key: DJANGO_DEBUG
+        value: 'false'
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      # O host público é <serviço>.onrender.com; o ponto cobre os subdomínios.
+      - key: DJANGO_ALLOWED_HOSTS
+        value: localhost,127.0.0.1,.onrender.com
+      # Preencha com a origem exata do Cloudflare Pages (sem barra no final).
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      # Mantém a disponibilidade congelada: sem isso, a página do livro volta a
+      # consultar o PHL 15 minutos depois do snapshot.
+      - key: COPIES_LIVE_MAX_AGE_MINUTES
+        value: '525600'
+      # Mais folga para vários participantes atrás do mesmo IP do campus.
+      - key: DISCOVERY_RATE
+        value: 120/m
+      - key: EXPLANATION_RATE
+        value: 120/m
+      - key: CATALOG_LINK_RATE
+        value: 120/m
+      # Opcional: sem a chave, a IA cai na seleção por regras.
+      - key: GEMINI_API_KEY
+        sync: false

@@ -85,6 +85,67 @@ python manage.py test
 Os testes não acessam a rede: usam páginas reais do PHL salvas em
 `phl_client/tests/fixtures/`.
 
+### Deploy congelado (teste SUS)
+
+Para o teste de usabilidade, a API pode rodar com um snapshot congelado do
+acervo e nenhuma sincronização durante a coleta. O Render Free não tem disco
+persistente: o banco precisa ir **dentro da imagem**, baixado no build.
+
+1. Com o `runserver` parado, gere o snapshot:
+
+```bash
+python scripts/prepare_snapshot.py
+```
+
+O comando faz `VACUUM INTO` (cópia consistente, sem depender do WAL), remove
+usuários, sessões e o log do admin, congela a disponibilidade e grava
+`catalog-frozen.db.gz` (cerca de 24 MB). As contagens exatas da consulta ao vivo
+são zeradas: a API mostra só a situação vinda da sincronização.
+
+2. Publique `catalog-frozen.db.gz` como asset de uma release pública do GitHub,
+   com a tag do dia (ex.: `catalog-2026-12-05`).
+
+3. No Render, crie um Web Service com runtime **Docker**, `Root Directory`
+   `backend` e `Dockerfile Path` `Dockerfile.prod` (ou use o `render.yaml` da
+   raiz como Blueprint). Variáveis:
+
+| Variável | Valor |
+|---|---|
+| `CATALOG_URL` | URL do asset da release (também vira build arg) |
+| `DJANGO_DEBUG` | `false` |
+| `DJANGO_SECRET_KEY` | gerada pelo Render |
+| `DJANGO_ALLOWED_HOSTS` | `localhost,127.0.0.1,.onrender.com` |
+| `CORS_ALLOWED_ORIGINS` | origem exata do front, ex.: `https://if-explore.pages.dev` |
+| `COPIES_LIVE_MAX_AGE_MINUTES` | `525600` |
+| `DISCOVERY_RATE` / `EXPLANATION_RATE` / `CATALOG_LINK_RATE` | `120/m` |
+| `GEMINI_API_KEY` | opcional; sem ela, a IA cai nas regras |
+
+O deploy é uma fotografia: não rode `sync_catalog`, mantenha o auto-deploy
+desligado e não conte com escritas no banco — restart, spin-down ou redeploy
+restauram o snapshot da imagem. Aqueça o serviço antes de cada sessão (o Render
+Free hiberna após 15 minutos) e use `https://<serviço>.onrender.com/api` em
+`VITE_API_BASE_URL` no frontend.
+
+Para conferir a imagem localmente:
+
+```bash
+docker build -f Dockerfile.prod -t if-explore-api .
+```
+
+```bash
+docker run --rm -p 8000:10000 \
+  -e DJANGO_DEBUG=false \
+  -e DJANGO_SECRET_KEY=local \
+  -e DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1 \
+  -e COPIES_LIVE_MAX_AGE_MINUTES=525600 \
+  if-explore-api
+```
+
+O build baixa o asset indicado em `CATALOG_URL`; sem a variável, usa a release
+padrão do `Dockerfile.prod`. Para testar sem a release, sirva o `.gz` com
+`python -m http.server` e passe
+`--build-arg CATALOG_URL=http://host.docker.internal:8000/catalog-frozen.db.gz`.
+
 ## Estrutura
 
 ```text
@@ -97,7 +158,10 @@ backend/
 │   ├── admin.py         # curadoria da taxonomia
 │   ├── services/        # regras: sync, busca, recomendações, IA…
 │   └── management/commands/
-└── phl_client/          # cliente do catálogo PHL
+├── scripts/             # snapshot congelado do deploy
+├── phl_client/          # cliente do catálogo PHL
+├── Dockerfile           # imagem de desenvolvimento (compose.yaml)
+└── Dockerfile.prod      # imagem do deploy congelado
 ```
 
 Convenções e organização: [docs/project-guidelines.md](docs/project-guidelines.md).
