@@ -59,14 +59,17 @@ focus it (it has `tabindex="-1"`), which also brings the page to the top.
     /api/recommendations/candidates/similar`) and shows them next to the chosen
     ones, without replacing the rest of the wall. The similar request excludes
     the chosen titles and everything already visible, and on this wall it sends
-    `genre` so only literary titles of the current genre come back.
+    `genre` so only literary titles of the current genre come back. A wall only
+    shows similar titles of its own picks, and a title already picked (as
+    required or optional) never comes back as a similar.
   - When 3 are picked, the other cards become `aria-disabled` and dimmed.
   - Loading without titles shows cover skeletons; errors have a retry.
   - "Ver outras sugestões" below the wall sends a new `shuffleSeed`: the API
-    sorts within a larger window of each group (at least 40 candidates), also
-    varies the order of the groups and limits repeated authors. The same seed
-    keeps the same batch, and the picked titles stay visible. The wall keeps 12
-    titles.
+    sorts within a larger window of each group (at least 120 candidates), also
+    varies the order of the groups and limits repeated authors. The request
+    keeps the last 240 titles shown in `exclude` (~20 batches), so the batches
+    do not cycle back after a few clicks. The same seed keeps the same batch,
+    and the picked titles stay visible. The wall keeps 12 titles.
 - Sticky action bar: three dots and "Faltam N títulos" / "3 títulos escolhidos"
   (`aria-live`), and "Me recomende". The button stays enabled; tapping it before
   3 picks turns the hint red instead of saving.
@@ -96,7 +99,8 @@ focus it (it has `tabindex="-1"`), which also brings the page to the top.
   - One list per selection mix, cached; a new mix cancels the previous request.
   - Choosing an optional title also loads up to 2 similar titles and keeps the
     chosen ones visible. This wall has no literary restriction: course and area
-    titles are expected here.
+    titles are expected here. Only the optional picks bring similar titles to
+    this wall; the ones loaded on the genre wall never leak into it.
 - Sticky action bar: three dots and "Opcional · N de 3 livros escolhidos", or the
   missing genre titles in red if the visitor arrived early. The only action
   returns to the genre wall, keeping the draft: "Voltar" when nothing was chosen

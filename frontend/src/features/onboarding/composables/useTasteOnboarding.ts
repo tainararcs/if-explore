@@ -39,8 +39,12 @@ import {
 
 type LoadStatus = 'loading' | 'ready' | 'error'
 
-/** Mesmo limite de exclusão da API: ids já vistos que o próximo lote evita. */
-const CANDIDATE_EXCLUSION_LIMIT = 60
+/**
+ * Mesmo limite de exclusão da API: ids já vistos que o próximo lote evita.
+ * Cobre cerca de 20 lotes de 12 títulos; com 60 (5 lotes) o mesmo livro voltava
+ * depois de poucas trocas.
+ */
+const CANDIDATE_EXCLUSION_LIMIT = 240
 
 /** Etapas do onboarding: o mural por gênero e o mural opcional de curso ou área. */
 export type OnboardingStep = 'genres' | 'areas'
@@ -123,9 +127,15 @@ export function useTasteOnboarding(step: Ref<OnboardingStep>) {
     return [...draft.value.seedBookIds, ...draft.value.studyBookIds]
   }
 
-  /** Exclusão do próximo lote: os escolhidos primeiro, depois os já mostrados. */
+  /**
+   * Exclusão do próximo lote: os escolhidos sempre entram e o restante da vaga
+   * fica com os títulos mais recentes, para o histórico mais antigo ser o
+   * primeiro a sair quando o limite é atingido.
+   */
   function onboardingExclusions(seenIds: readonly string[]): string[] {
-    return [...new Set([...selectedBookIds(), ...seenIds])].slice(0, CANDIDATE_EXCLUSION_LIMIT)
+    const selectedIds = selectedBookIds()
+    const seenRoom = Math.max(CANDIDATE_EXCLUSION_LIMIT - selectedIds.length, 0)
+    return [...new Set([...selectedIds, ...seenIds.slice(-seenRoom)])]
   }
 
   /** Guarda os ids de um lote para o próximo pedido não repetir. */
@@ -133,11 +143,19 @@ export function useTasteOnboarding(step: Ref<OnboardingStep>) {
     return [...new Set([...seenIds, ...loaded.map((book) => book.id)])].slice(-CANDIDATE_EXCLUSION_LIMIT)
   }
 
-  /** Semelhantes dos escolhidos, no máximo `SIMILAR_CANDIDATE_LIMIT`, do mais recente ao mais antigo. */
-  function similarBooks(): Book[] {
+  /**
+   * Semelhantes dos escolhidos no mural indicado, no máximo
+   * `SIMILAR_CANDIDATE_LIMIT`, do mais recente ao mais antigo.
+   *
+   * Cada mural mostra só os semelhantes das próprias escolhas: o mural por gênero
+   * não puxa os semelhantes dos títulos opcionais (carregados sem restrição de
+   * gênero) para o de curso ou área, e vice-versa. Títulos já escolhidos em
+   * qualquer mural não entram como semelhantes; eles aparecem pelos escolhidos.
+   */
+  function similarBooks(wallBookIds: readonly string[]): Book[] {
     const picked: Book[] = []
-    const seen = new Set<string>()
-    for (const bookId of [...selectedBookIds()].reverse()) {
+    const seen = new Set(selectedBookIds())
+    for (const bookId of [...wallBookIds].reverse()) {
       for (const book of similarByBook.value.get(bookId) ?? []) {
         if (seen.has(book.id)) {
           continue
@@ -216,7 +234,7 @@ export function useTasteOnboarding(step: Ref<OnboardingStep>) {
     const candidates = (genreCandidates.value.get(genreKey(activeFilter.value)) ?? [])
       .filter(matchesGenre)
     const candidateIds = new Set(candidates.map((book) => book.id))
-    const similar = similarBooks().filter(matchesGenre)
+    const similar = similarBooks(draft.value.seedBookIds).filter(matchesGenre)
     const similarIds = new Set(similar.map((book) => book.id))
     const kept = selectedBooks.value.filter(
       (book) =>
@@ -238,7 +256,7 @@ export function useTasteOnboarding(step: Ref<OnboardingStep>) {
     const candidates = (studyCandidatesByKey.value.get(studyKey.value) ?? [])
       .filter((book) => !requiredIds.has(book.id))
     const candidateIds = new Set(candidates.map((book) => book.id))
-    const similar = similarBooks()
+    const similar = similarBooks(draft.value.studyBookIds)
     const similarIds = new Set(similar.map((book) => book.id))
     const kept = selectedBooks.value.filter(
       (book) =>
@@ -509,7 +527,14 @@ export function useTasteOnboarding(step: Ref<OnboardingStep>) {
       return
     }
     rememberBook(bookId)
-    draft.value = { ...draft.value, seedBookIds: toggleValue(draft.value.seedBookIds, bookId) }
+    draft.value = {
+      ...draft.value,
+      seedBookIds: toggleValue(draft.value.seedBookIds, bookId),
+      // Um título obrigatório não conta também como escolha opcional.
+      studyBookIds: isSelected
+        ? draft.value.studyBookIds
+        : draft.value.studyBookIds.filter((id) => id !== bookId),
+    }
     if (!isSelected) {
       void loadSimilar(bookId)
     }
