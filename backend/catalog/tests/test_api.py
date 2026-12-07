@@ -11,7 +11,7 @@ from django.db import OperationalError
 from django.test import TestCase
 from django.utils import timezone
 
-from catalog.models import Author, Book, BookAuthor, CopyStatus
+from catalog.models import Author, Book, BookAuthor, CopyStatus, LiteraryGenre
 from catalog.services import recommendations
 from catalog.services.sync import apply_snapshot
 from phl_client import LibraryConnectionError
@@ -370,7 +370,7 @@ class RecommendationTests(ApiTestCase):
             "/api/recommendations/candidates?limit=4&exclude=%s" % first[0])]
         self.assertNotIn(first[0], second)
         self.get("/api/recommendations/candidates?" + "&".join(
-            "exclude=%d" % index for index in range(61)), status=422)
+            "exclude=%d" % index for index in range(recommendations.MAX_ONBOARDING_EXCLUDED + 1)), status=422)
 
     def test_candidates_limit_author_repetition(self) -> None:
         shared = Author.objects.create(name="AUTOR REPETIDO", normalized_name="autor repetido")
@@ -391,12 +391,47 @@ class RecommendationTests(ApiTestCase):
         repeated = sum(1 for book in candidates if "AUTOR REPETIDO" in book["authors"])
         self.assertEqual(repeated, 2)
 
+    def create_book(self, book_id: str, genre: str) -> None:
+        """Cria um título literário com um exemplar disponível."""
+        book = Book.objects.create(
+            id=book_id, title="Livro %s" % book_id, document_type="Livro",
+            copies_total=1, copy_status=CopyStatus.AVAILABLE, synced_at=timezone.now(),
+        )
+        book.genres.add(genre)
+
+    def test_candidates_respect_the_whole_exclusion_history(self) -> None:
+        excluded = ["romance-%03d" % index
+                    for index in range(recommendations.MAX_ONBOARDING_EXCLUDED)]
+        for book_id in excluded:
+            self.create_book(book_id, "romance")
+        for index in range(12):
+            self.create_book("romance-free-%02d" % index, "romance")
+        query = "&".join("exclude=%s" % book_id for book_id in excluded)
+        ids = [book["id"] for book in self.get(
+            "/api/recommendations/candidates?genre=romance&limit=12&" + query)]
+        self.assertEqual(len(ids), 12)
+        self.assertFalse(set(ids) & set(excluded))
+
+    def test_candidates_do_not_repeat_across_many_batches(self) -> None:
+        genres = list(LiteraryGenre.objects.values_list("slug", flat=True))
+        for genre_index, genre in enumerate(genres):
+            for index in range(24):
+                self.create_book("batch-%02d-%03d" % (genre_index, index), genre)
+        seen: list[str] = []
+        for batch in range(20):
+            ids = recommendations.onboarding_candidates(
+                [], [], 12, genres, shuffle_seed=1000 + batch,
+                exclude_ids=seen[-recommendations.MAX_ONBOARDING_EXCLUDED:])
+            self.assertEqual(len(ids), 12)
+            self.assertFalse(set(ids) & set(seen), "o lote %d repetiu títulos" % batch)
+            seen.extend(ids)
+
     def test_onboarding_window_grows_for_small_groups(self) -> None:
         self.assertEqual(recommendations._onboarding_window(1, None), recommendations.ONBOARDING_MIN_WINDOW)
         self.assertEqual(recommendations._onboarding_window(
             1, random.Random(1)), recommendations.ONBOARDING_MIN_WINDOW)
         self.assertGreater(recommendations._onboarding_window(
-            12, random.Random(1)), recommendations.ONBOARDING_MIN_WINDOW)
+            20, random.Random(1)), recommendations.ONBOARDING_MIN_WINDOW)
 
     def test_similar_candidates_from_a_chosen_book(self) -> None:
         url = "/api/recommendations/candidates/similar?book=%s&limit=2" % PYTHON_BOOK

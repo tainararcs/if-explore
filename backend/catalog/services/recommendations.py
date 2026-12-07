@@ -51,11 +51,13 @@ MAX_AFFINITY_CANDIDATES = 200
 # Onboarding: o mural sorteia entre uma janela maior que a das prateleiras, para
 # não repetir os mesmos títulos a cada "ver outras sugestões". O limite por autor
 # evita que um autor prolífico ocupe a parede inteira.
-ONBOARDING_MIN_WINDOW = 40
-ONBOARDING_MAX_WINDOW = 160
+ONBOARDING_MIN_WINDOW = 120
+ONBOARDING_MAX_WINDOW = 320
 MAX_ONBOARDING_AUTHOR_BOOKS = 2
-# Livros já mostrados que o mural pode pedir para não voltar no mesmo lote.
-MAX_ONBOARDING_EXCLUDED = 60
+# Livros já mostrados que o mural pode pedir para não voltar: cobre ~20 lotes de
+# 12 títulos por parede. Com 60 (5 lotes) o começo do histórico saía da lista e os
+# mesmos livros voltavam em poucas trocas. Vai na URL, então não cresce sem limite.
+MAX_ONBOARDING_EXCLUDED = 240
 # Semelhantes apresentados a partir de um título escolhido no onboarding.
 ONBOARDING_SIMILAR_PICKS = 2
 ONBOARDING_SIMILAR_WINDOW = 40

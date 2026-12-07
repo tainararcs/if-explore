@@ -388,11 +388,13 @@ area.
 
 ### 7.10 Editorial suggestion card (`AiSuggestionCard.vue`)
 
-The three AI suggestions on the home use a dark editorial card, even when the
-rest of the page is in the light theme. The dark band is scoped to
-`AiSuggestionShelf.vue`, which redefines the semantic tokens locally:
-background `#171D18`, card `#202720`, border `#455347`, mint `#79CDA4`, text
-`#F3F0E7`, secondary text `#C2C9BF`, and dark text over the CTA `#102219`.
+The three AI suggestions on the home use an editorial card with its own palette.
+The band is scoped to `AiSuggestionShelf.vue`, which redefines the semantic
+tokens locally with `light-dark()`: in the light theme the band is sand
+(`#E9E1D1`), the cards are paper `#FBF8F2`, the accents are the institutional
+green `#174D3B` and the text is charcoal; in the dark theme they keep background
+`#171D18`, card `#202720`, border `#455347`, mint `#79CDA4`, text `#F3F0E7`,
+secondary text `#C2C9BF`, and dark text over the CTA `#102219`.
 
 - Shelf layout: below 1200px the cards are a horizontal carousel with
   scroll snapping (`w-[min(92%,23rem)]`, bleeding to the shelf edges), one dot
@@ -409,10 +411,10 @@ background `#171D18`, card `#202720`, border `#455347`, mint `#79CDA4`, text
   badge used by the shelf cards; the generated cover text is slightly smaller.
   From 1200px it is the 112px thumbnail and has no badge. There is no favorites
   feature.
-- Text: mint uppercase caption for up to two genres (area as fallback), wrapping
+- Text: accent uppercase caption for up to two genres (area as fallback), wrapping
   instead of truncating; serif title at `--text-body` on mobile and `--text-h3`
   from 1200px; author/year plus the availability badge on mobile; and a short
-  narrative hook in serif with a small mint sparkle. The AI writes the hook from
+  narrative hook in serif with a small accent sparkle. The AI writes the hook from
   the synopsis in the same recommendation call; when it did not provide one, the
   card uses a short excerpt of the catalog synopsis. It never uses the AI's
   generic "you liked X" reason.
