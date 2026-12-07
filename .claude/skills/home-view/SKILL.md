@@ -76,10 +76,10 @@ Shelf: "Parecidos com os que você escolheu"  (similar titles to the chosen book
   (`ai-suggestions-service.ts`) with `excludeIds`: the books already suggested in
   the session and the ones in "Escolhidos para você" (at most 60). The answer is
   exactly 3 books, one from each shelf in the shelf order (`kind`).
-  They are shown as `AiSuggestionCard`. On mobile the dark card is vertical:
+  They are shown as `AiSuggestionCard`. On mobile the card is vertical:
   category, a 76%-wide 2:3 cover (catalog image shown whole) with the same
   "Explorar" badge as the shelf cards, a smaller serif title, author/year plus the
-  availability badge, and a short narrative hook in serif with a small mint
+  availability badge, and a short narrative hook in serif with a small accent
   sparkle. There is no "Ver livro" button on mobile. From 1200px the card is
   horizontal: a 112px cover on the left and the text on the right, with the
   footer aligning the availability badge and the "Ver livro" text link. The AI

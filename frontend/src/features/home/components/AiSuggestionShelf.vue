@@ -2,8 +2,8 @@
   Prateleira especial da IA, em destaque no topo da home. Antes do pedido mostra o
   convite e o botão; depois, três cards compactos com um trecho da sinopse de cada
   livro: carrossel no celular e três em linha a partir de 1200px. A faixa usa uma
-  paleta escura própria, definida em `ai-shelf`, para manter a leitura confortável
-  nos dois temas.
+  paleta editorial própria, definida em `ai-shelf` e sensível ao tema: areia e
+  papel no claro, verde-carvão no escuro.
 -->
 <template>
   <section
@@ -250,41 +250,40 @@ watch(
 
 <style scoped>
 /*
-  Faixa editorial escura nos dois temas. Os tokens semânticos são redefinidos
-  localmente com a paleta da referência, então os utilitários e os componentes
-  internos (botões, selos e esqueletos) continuam funcionando sem cores soltas.
+  Faixa editorial com paleta própria em cada tema: areia e papel no claro,
+  verde-carvão no escuro. Os tokens semânticos são redefinidos localmente com
+  light-dark(), então os utilitários e os componentes internos (botões, selos e
+  esqueletos) continuam funcionando sem cores soltas.
 */
 .ai-shelf {
-  --color-bg: #171d18;
-  --color-surface: #202720;
-  --color-surface-muted: #2a332b;
-  --color-border: #455347;
-  --color-border-strong: #5c6b5e;
-  --color-text: #f3f0e7;
-  --color-text-muted: #c2c9bf;
-  --color-primary: #79cda4;
-  --color-primary-hover: #8ed9b5;
-  --color-on-primary: #102219;
-  --color-primary-soft: #2a3d32;
-  --color-on-primary-soft: #b9e8cf;
-  --color-focus: #79cda4;
-  --color-success: #8fd6ae;
-  --color-warning: #e2b07a;
-  --color-danger: #f19a9a;
-  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3), 0 0 0 1px #3a3f37;
-  --shadow-md: 0 6px 20px rgb(0 0 0 / 0.4);
+  --color-bg: light-dark(#e9e1d1, #171d18);
+  --color-surface: light-dark(#fbf8f2, #202720);
+  --color-surface-muted: light-dark(var(--palette-sand), #2a332b);
+  --color-border: light-dark(#c8bba6, #455347);
+  --color-border-strong: light-dark(#a5947a, #5c6b5e);
+  --color-text: light-dark(var(--palette-charcoal), #f3f0e7);
+  --color-text-muted: light-dark(#4b5148, #c2c9bf);
+  --color-primary: light-dark(var(--palette-green-900), #79cda4);
+  --color-primary-hover: light-dark(var(--palette-green-700), #8ed9b5);
+  --color-on-primary: light-dark(#fbf8f2, #102219);
+  --color-primary-soft: light-dark(#dce6df, #2a3d32);
+  --color-on-primary-soft: light-dark(var(--palette-green-900), #b9e8cf);
+  --color-focus: light-dark(var(--palette-green-700), #79cda4);
+  --color-success: light-dark(#2f6b47, #8fd6ae);
+  --color-warning: light-dark(#8a4b1f, #e2b07a);
+  --color-danger: light-dark(#a3262a, #f19a9a);
+  --shadow-sm:
+    0 1px 2px light-dark(rgb(36 39 34 / 0.08), rgb(0 0 0 / 0.3)),
+    0 0 0 1px light-dark(rgb(36 39 34 / 0.05), #3a3f37);
+  --shadow-md: 0 6px 20px light-dark(rgb(36 39 34 / 0.12), rgb(0 0 0 / 0.4));
   border: 1px solid var(--color-border);
   background: var(--color-bg);
   color: var(--color-text);
 }
 
-/* No tema claro, o botão desabilitado global fica com opacidade baixa; aqui ele
-   mantém o contraste da faixa escura. */
-.ai-shelf .button:disabled {
-  border-color: var(--color-border);
-  background: var(--color-surface-muted);
-  color: var(--color-text-muted);
-  opacity: 1;
+/* Na faixa clara, a areia do esqueleto ficaria rente ao fundo; a borda dá o contraste. */
+.ai-shelf .skeleton {
+  background-color: light-dark(var(--color-border), var(--color-surface-muted));
 }
 
 .ai-list {
